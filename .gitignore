@@ -6,3 +6,7 @@ out/
 test-results/
 playwright-report/
 .sites-runtime/
+
+android/.gradle/
+android/build/
+android/local.properties

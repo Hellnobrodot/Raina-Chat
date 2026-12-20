@@ -20,7 +20,7 @@ import { Logo } from "@/components/UI";
 function Screen() {
   const r = useRaina(),
     { navigate, index } = useNavigation(),
-    touch = useRef<[number, number, boolean] | null>(null),
+    gesture = useRef(""),
     progress = useMotionValue(0),
     direction = useRef(1);
   const offset = useMotionValue(0),
@@ -39,89 +39,110 @@ function Screen() {
     const animation = settle(r.drawer);
     return () => animation.stop();
   }, [r.drawer, reduced, progress]);
-  function cancel() {
-    if (touch.current?.[2]) settle(r.drawer);
-    touch.current = null;
+  function swipe(
+    x: number,
+    dx: number,
+    dy: number,
+    v: number,
+    end: boolean,
+    cancel = false,
+  ) {
+    if (r.modal || r.pop || innerWidth >= 1024) cancel = true;
+    if (!gesture.current && !cancel) {
+      if (Math.abs(dy) > Math.abs(dx)) gesture.current = "ignore";
+      else if (Math.abs(dx) > 3)
+        gesture.current =
+          r.drawer || (dx > 0 && (x < 65 || (index === 0 && r.isHome)))
+            ? "drawer"
+            : "tabs";
+    }
+    const mode = gesture.current;
+    if (!end) {
+      if (cancel) return;
+      if (mode === "drawer") {
+        progress.stop();
+        progress.set(
+          Math.min(
+            1,
+            Math.max(
+              0,
+              Number(r.drawer) + dx / (innerWidth < 768 ? innerWidth : 350),
+            ),
+          ),
+        );
+      } else if (mode === "tabs" && !reduced)
+        offset.set(Math.max(-80, Math.min(80, dx * 0.45)));
+      return;
+    }
+    gesture.current = "";
     offset.set(0);
+    const projected = dx + Math.max(-100, Math.min(100, v * 0.14));
+    if (mode === "drawer") {
+      const open = cancel
+        ? r.drawer
+        : r.drawer
+          ? projected > -72
+          : projected > 72;
+      if (open === r.drawer) settle(open);
+      else r.setDrawer(open);
+    } else if (
+      !cancel &&
+      mode === "tabs" &&
+      Math.abs(projected) > 80 &&
+      innerWidth < 768
+    ) {
+      direction.current = projected < 0 ? 1 : -1;
+      if (projected > 0 && index === 0) r.go();
+      else if (!r.busy || (index === 1 && projected < 0))
+        navigate(Math.max(0, Math.min(2, index + direction.current)));
+    }
   }
+  useEffect(() => {
+    const native = (event: Event) => {
+      const { x, dx, dy, v, end, cancel } = (event as CustomEvent).detail;
+      swipe(x, dx, dy, v, end, cancel);
+    };
+    window.addEventListener("raina-pan", native);
+    return () => window.removeEventListener("raina-pan", native);
+  });
   const name = r.hub ? "more" : r.dot ? "dot" : r.isHome ? "home" : r.page;
   return (
-    <div
+    <motion.div
       className="fixed inset-x-0 flex overflow-hidden"
       style={{ height: "var(--vh,100dvh)", top: "var(--offset,0px)" }}
-      onTouchStart={(e) => {
-        if (
-          e.touches.length !== 1 ||
-          innerWidth >= 1024 ||
-          r.modal ||
-          r.pop ||
-          (e.target as HTMLElement).closest(
-            "pre,textarea,input,select,table,.tabs,.popup, [contenteditable=true]",
-          )
+      onPointerDownCapture={(e) => {
+        gesture.current = (e.target as Element).closest(
+          "pre,textarea,input,select,table,.tabs,.popup,dialog,[contenteditable=true]",
         )
-          return cancel();
-        touch.current = [e.touches[0].clientX, e.touches[0].clientY, false];
+          ? "ignore"
+          : "";
       }}
-      onTouchMove={(e) => {
-        if (!touch.current) return;
-        const [x, y, dragging] = touch.current;
-        const dx = e.touches[0].clientX - x,
-          dy = e.touches[0].clientY - y;
-        if (!dragging) {
-          if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) return cancel();
-          if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-          if (
-            r.drawer ||
-            (dx > 0 &&
-              (x < 60 || (innerWidth < 768 && index === 0 && r.isHome)))
-          ) {
-            progress.stop();
-            touch.current[2] = true;
-          }
-        }
-        if (touch.current[2]) {
-          const width = innerWidth < 768 ? innerWidth : 350;
-          progress.set(Math.min(1, Math.max(0, Number(r.drawer) + dx / width)));
-        } else if (!reduced && innerWidth < 768)
-          offset.set(Math.min(76, Math.max(-76, dx * 0.5)));
+      onPan={(e, i) => {
+        if (!navigator.userAgent.includes("RainaNative/"))
+          swipe(
+            i.point.x - i.offset.x,
+            i.offset.x,
+            i.offset.y,
+            i.velocity.x,
+            false,
+          );
       }}
-      onTouchCancel={cancel}
-      onTouchEnd={(e) => {
-        if (!touch.current) return;
-        const [x, y, dragging] = touch.current;
-        touch.current = null;
-        offset.set(0);
-        const dx = e.changedTouches[0].clientX - x,
-          dy = e.changedTouches[0].clientY - y;
-        if (dragging) {
-          const open = r.drawer ? dx > -64 : dx > 64;
-          if (open === r.drawer) settle(open);
-          else r.setDrawer(open);
-          return;
-        }
-        if (
-          r.drawer ||
-          innerWidth >= 768 ||
-          Math.abs(dy) > 50 ||
-          Math.abs(dx) < 68
-        )
-          return;
-        if (dx > 0 && x < 60) {
-          r.setDrawer(true);
-          return;
-        }
-        direction.current = dx < 0 ? 1 : -1;
-        if (dx > 0 && index === 0) {
-          if (!r.isHome) r.go();
-          else r.setDrawer(true);
-        } else if (!r.busy || (index === 1 && dx < 0))
-          navigate(Math.max(0, Math.min(2, index + direction.current)));
+      onPanEnd={(e, i) => {
+        if (!navigator.userAgent.includes("RainaNative/"))
+          swipe(
+            i.point.x - i.offset.x,
+            i.offset.x,
+            i.offset.y,
+            i.velocity.x,
+            true,
+            e.type === "pointercancel",
+          );
       }}
     >
       <Sidebar progress={progress} />
       <main
         inert={r.drawer}
-        className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden"
+        className="max-lg:touch-pan-y flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden"
       >
         <motion.div style={{ x: pan }} className="relative min-h-0 flex-1">
           <AnimatePresence initial={false} custom={direction.current}>
@@ -185,7 +206,7 @@ function Screen() {
           {r.notice}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 export default function App() {

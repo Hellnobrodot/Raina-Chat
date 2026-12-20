@@ -205,7 +205,7 @@ export function useWorkspace() {
     setPop(null);
     setModal({ name, id, text });
   }
-  function settingsOpen(section = "General") {
+  function settingsOpen(section = "Settings") {
     setTab(section);
     show("Settings");
     setDrawer(false);
@@ -274,7 +274,7 @@ export function useWorkspace() {
     } catch {
       toast("Could not load local storage");
     }
-    setData(db);
+    setData({ ...db, settings: { ...initial.settings, ...db.settings } });
     function sync() {
       resetNav();
       const path = location.hash.slice(1),
@@ -498,7 +498,16 @@ export function useWorkspace() {
         setCanvasText(response);
         setCanvas(true);
       }
-      if (voice && "speechSynthesis" in window)
+      if (
+        settings.alerts &&
+        document.hidden &&
+        "Notification" in window &&
+        Notification.permission === "granted"
+      )
+        try {
+          new Notification("Raina reply ready");
+        } catch {}
+      if ((voice || settings.readAloud) && "speechSynthesis" in window)
         speechSynthesis.speak(new SpeechSynthesisUtterance(response));
     } catch (e) {
       if (!abort.signal.aborted) toast((e as Error).message);

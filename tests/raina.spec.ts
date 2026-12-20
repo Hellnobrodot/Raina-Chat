@@ -35,7 +35,8 @@ test("send, persist, rename, pin, search, archive and delete a chat", async ({
   await button(page, "Archive").click();
   await expect(menu).toHaveCount(0);
   await button(page, "Settings").click();
-  await button(page, "Data Controls").click();
+  await button(page, "History and data").click();
+  await button(page, "View archived chats").click();
   await button(page, "Restore").click();
   await button(page, "Close").click();
   await menu.click();

@@ -98,6 +98,13 @@ function HistoryList({ mobile = false }: { mobile?: boolean }) {
   const list = data.chats
     .filter(
       (c) =>
+        c.model !== 1 ||
+        settings.threads === "Show all" ||
+        query ||
+        (settings.threads === "Pinned" && c.pinned),
+    )
+    .filter(
+      (c) =>
         (settings.showArchived || !c.archived) &&
         [c.title, ...c.messages.map((m) => m.text)]
           .join(" ")

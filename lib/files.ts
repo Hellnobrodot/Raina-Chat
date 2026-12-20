@@ -62,3 +62,6 @@ export async function readText(a: Attachment) {
     return "";
   return (await (await getFile(a.id))?.slice(0, 50000).text()) || "";
 }
+export function clearFiles() {
+  return query("readwrite", (store) => store.clear());
+}

@@ -60,3 +60,9 @@ npx playwright test
 ```
 
 Before opening a shared commercial service, replace the default local profile with authenticated accounts, add tenant-isolated storage, enforce server-side usage limits, configure the assistant and media services, add consent-based provider connections and billing, and test these flows under the destination host's security policies. Replace the sample chats and local profile in lib/data.ts if distributing to other people.
+
+## Android gestures
+
+Run npm ci and npm run build at the repository root. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.9, or run gradle -p android assembleDebug. Rebuild the web export before each Android build. The app packages out/ and has separate device storage. Android GestureDetector provides scroll and fling events. Swipe right just inside the left edge to reveal chats and swipe left to dismiss. The system edge remains available for Back. Browsers use Motion pan events. The Android wrapper needs additional platform integrations for uploads, downloads and voice. No signing keys are included.
+
+Settings includes local privacy preferences. No training service, identity server, passkey registration, remote pairing or multi-account service is configured.

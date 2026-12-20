@@ -216,6 +216,15 @@ export const defaultSettings = {
   memory: true,
   showArchived: false,
   endpoint: "",
+  network: true,
+  cloud: true,
+  threads: "Show all",
+  follow: "Steer",
+  readAloud: false,
+  alerts: false,
+  training: false,
+  audio: false,
+  video: false,
 };
 export type Settings = typeof defaultSettings;
 export type Data = {

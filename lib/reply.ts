@@ -18,7 +18,11 @@ export async function reply(req: RequestData, signal: AbortSignal) {
   const documents = await Promise.all(
     files.map(async (f) => ({ name: f.name, text: await readText(f) })),
   );
-  if (settings.endpoint) {
+  if (
+    settings.network &&
+    settings.endpoint &&
+    (model !== 1 || settings.cloud)
+  ) {
     const response = await fetch(settings.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -28,9 +32,11 @@ export async function reply(req: RequestData, signal: AbortSignal) {
         tools,
         language: settings.language,
         instructions: [settings.instructions, req.instructions].join("\n"),
-        messages: (settings.memory ? messages : [last]).map(
-          ({ role, text }) => ({ role, content: text }),
-        ),
+        messages: (settings.memory &&
+        (model !== 1 || settings.follow !== "Independent")
+          ? messages
+          : [last]
+        ).map(({ role, text }) => ({ role, content: text })),
         documents,
       }),
       signal,
@@ -78,7 +84,9 @@ export async function reply(req: RequestData, signal: AbortSignal) {
     model === 3 ||
     tools.some((n) => ["Research", "Web", "Browser"].includes(n))
   )
-    return research(text, model === 3 || tools.includes("Research"), signal);
+    return !settings.network
+      ? "Network access is off. Enable it in History and data."
+      : research(text, model === 3 || tools.includes("Research"), signal);
   if (assistant === "Language Coach")
     return "Try saying this short exchange aloud.\n\n| English | French | Twi |\n|---|---|---|\n| Good morning | Bonjour | Maakye |\n| Thank you | Merci | Medaase |\n| How are you? | Comment ça va ? | Wo ho te sɛn? |";
   if (assistant === "Study Buddy" && !prompt.includes("internet"))
