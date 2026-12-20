@@ -89,11 +89,15 @@ export function Buddy({ name }: { name: string }) {
   }, []);
   return (
     <div className="buddy" ref={hero}>
-      <span>AETHER</span>
-      <h1>Hi, {name}</h1>
-      <p>Pick a space</p>
-      <i />
-      <i />
+      <div>
+        <span>Welcome to</span>
+        <h1>AETHER</h1>
+        <p>Another world, {name}.</p>
+      </div>
+      <div className="doll" aria-hidden>
+        <i />
+        <i />
+      </div>
     </div>
   );
 }

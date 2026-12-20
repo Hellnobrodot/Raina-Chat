@@ -39,7 +39,7 @@ export function Existing() {
           <label className="stack mt-4">
             Assistant endpoint (optional)
             <small>
-              Local replies are simulated. An HTTPS endpoint receives your
+              Connect an assistant for full replies. An HTTPS endpoint receives your
               prompts, instructions and attached text when you send. Use a
               trusted service only.
             </small>

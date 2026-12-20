@@ -6,15 +6,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export default function Coupe() {
   const mount = useRef<HTMLDivElement>(null);
   const [angle, turn] = useState([50, 16]),
-    [paint, color] = useState("#0076ff"),
     [status, note] = useState("Loading 3D…");
   const origin = useRef<number[]>([]),
     draw = useRef(() => {}),
-    pose = useRef({ angle, paint });
+    pose = useRef({ angle });
   useEffect(() => {
-    pose.current = { angle, paint };
+    pose.current = { angle };
     draw.current();
-  }, [angle, paint]);
+  }, [angle]);
   useEffect(() => {
     const el = mount.current!;
     let renderer: T.WebGLRenderer;
@@ -35,7 +34,8 @@ export default function Coupe() {
     const loader = new DRACOLoader().setDecoderPath("/draco/");
     let active = true;
     const body = new T.MeshPhysicalMaterial({
-      metalness: 0.62,
+      color: 0x929ba7,
+      metalness: 0.8,
       roughness: 0.21,
       clearcoat: 1,
     });
@@ -46,24 +46,37 @@ export default function Coupe() {
           [m.material].flat().forEach((a) => a.dispose());
         }
       });
+    const corners: T.Vector3[] = [];
     draw.current = () => {
       const {
         angle: [a, b],
-        paint,
       } = pose.current;
-      body.color.set(paint);
       camera.position.setFromSphericalCoords(
-        6.5,
+        1,
         ((90 - b) * Math.PI) / 180,
         ((180 - a) * Math.PI) / 180,
       );
       camera.lookAt(0, 0, 0);
+      const inv = camera.quaternion.clone().invert(),
+        tan = Math.tan((camera.fov * Math.PI) / 360);
+      const distance = Math.max(
+        1,
+        ...corners.map((pt) => {
+          const v = pt.clone().applyQuaternion(inv);
+          return (
+            v.z +
+            Math.max(Math.abs(v.x) / camera.aspect, Math.abs(v.y)) / (tan * 0.9)
+          );
+        }),
+      );
+      camera.position.multiplyScalar(distance);
       renderer.render(scene, camera);
     };
     const obs = new ResizeObserver(() => {
+      if (!el.clientWidth || !el.clientHeight) return;
       camera.aspect = el.clientWidth / el.clientHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(el.clientWidth, el.clientHeight);
+      renderer.setSize(el.clientWidth, el.clientHeight, false);
       draw.current();
     });
     obs.observe(el);
@@ -86,6 +99,11 @@ export default function Coupe() {
         car.position.sub(
           new T.Box3().setFromObject(car).getCenter(new T.Vector3()),
         );
+        const { min, max } = new T.Box3().setFromObject(car);
+        for (const x of [min.x, max.x])
+          for (const y of [min.y, max.y])
+            for (const z of [min.z, max.z])
+              corners.push(new T.Vector3(x, y, z));
         scene.add(car);
         draw.current();
         note("");
@@ -143,18 +161,6 @@ export default function Coupe() {
         }}
       />
       <small>{status || "Drag to rotate & tilt"}</small>
-      <div>
-        {["#0076ff", "#fa4205", "#8b37ff", "#0ab990"].map((c, i) => (
-          <button
-            key={c}
-            aria-label={["Blue", "Orange", "Violet", "Turquoise"][i]}
-            aria-pressed={paint === c}
-            onClick={() => color(c)}
-          >
-            <i style={{ background: c }} />
-          </button>
-        ))}
-      </div>
       <a href="/scenes/credits.txt" target="_blank" rel="noreferrer">
         458 Italia · vicent091036
       </a>

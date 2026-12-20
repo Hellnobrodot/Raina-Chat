@@ -227,6 +227,9 @@ function Screen() {
             tab !== index && tab !== preview ? null : (
               <div
                 key={tab}
+                data-aether-home={
+                  tab === 1 && r.worldIndex < 0 ? "yes" : undefined
+                }
                 inert={tab !== index}
                 aria-hidden={tab !== index}
                 className="absolute inset-0 flex flex-col min-w-0 overflow-hidden bg-[var(--paper)]"

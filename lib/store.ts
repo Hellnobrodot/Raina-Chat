@@ -282,7 +282,7 @@ export function useWorkspace() {
   }
   function go(path = "new", selected = 0, preserve = false) {
     resetNav(preserve);
-    setModel(selected);
+    setModel(path === "new" && selected === 5 ? 0 : selected);
     setRoute(path);
     if (path === "temp")
       setTemp({
@@ -298,6 +298,15 @@ export function useWorkspace() {
     go("chat/" + c.id, c.model);
   }
   function selectModel(index: number) {
+    if (index === 5) {
+      setModelSheet(false);
+      setPop(null);
+      setModal(null);
+      openDot();
+      setWorldIndex(0);
+      setWorldPage("Trading mode");
+      return;
+    }
     setHub(false);
     setPop(null);
     setModal(null);
@@ -431,7 +440,9 @@ export function useWorkspace() {
       setModel(
         chat?.model ??
           (kind === "new" || !kind
-            ? Number(localStorage.getItem("raina.model")) || 0
+            ? localStorage.getItem("raina.model") === "5"
+              ? 0
+              : Number(localStorage.getItem("raina.model")) || 0
             : 0),
       );
     }

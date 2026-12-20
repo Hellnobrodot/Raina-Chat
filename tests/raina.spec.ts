@@ -218,7 +218,28 @@ test("OPK effort stays by the composer and persists", async ({ page }) => {
   await button(page, "Select model, OPK Developer").click();
   await expect(range).toHaveValue("4");
 });
-test("Aether and paper risk", async ({ page }) => {
+test("Aether and connected risk", async ({ page }) => {
+  await page.route("https://gateway.invalid/**", (route) =>
+    route.fulfill({
+      json: {
+        status: "Connected",
+        riskEnforced: true,
+        balance: 500,
+        count: 0,
+        dayPnl: 0,
+        quote: 2650,
+        contract: 100,
+      },
+    }),
+  );
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "aether.FXIurl",
+      JSON.stringify("https://gateway.invalid"),
+    );
+    localStorage.setItem("aether.selectedMode", JSON.stringify("Semi-auto"));
+  });
+  await page.reload();
   await page.setViewportSize({ width: 360, height: 800 });
   await button(page, "AETHER").click();
   await page.getByText("FXI", { exact: true }).click();
@@ -231,7 +252,7 @@ test("Aether and paper risk", async ({ page }) => {
   await expect(page.getByText(/Blocked: 0.5/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /stop trading|stop all trading/i }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
 });
 test("plan switching and other worlds", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

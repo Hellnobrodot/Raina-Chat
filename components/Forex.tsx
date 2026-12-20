@@ -1,4 +1,4 @@
-import { Watch } from "./FXForm";
+import { Watch, Pick, markets } from "./FXForm";
 import { EyeIcon } from "@phosphor-icons/react/Eye";
 import { useCaution } from "./Glass";
 import { useRaina } from "@/lib/store";
@@ -28,57 +28,37 @@ export function Forex({
   save,
   refresh,
 }: Book & { url: string; live?: Snapshot; refresh: () => void }) {
-  const { worldPage: page, setWorldPage: go } = useRaina();
+  const {
+    worldPage: page,
+    setWorldPage: go,
+    watchPlan,
+    setWatchPlan,
+  } = useRaina();
   const { ask, sheet } = useCaution();
   const [retryStop, retry] = useState(false);
   const gateway = useRef(live);
   gateway.current = live;
   const [g, set] = useSaved("risk", defaults),
     [lot, size] = useSaved("lot", 0.01),
-    [capital, bank] = useSaved("capital", 500),
-    [mode, choose] = useSaved("selectedMode", "Paper"),
+    [storedMode, choose] = useSaved("selectedMode", "Off"),
     [signal, read] = useSaved("signal", ""),
     [message, say] = useState(""),
     [busy, wait] = useState(false),
     [locked, lock] = useSaved("lock", ""),
-    [open, position] = useSaved<
-      | (NonNullable<ReturnType<typeof parse>> & {
-          lot: number;
-          contract: number;
-        })
-      | null
-    >("position", null),
     [quote, price] = useState<Snapshot>(),
-    [manual, mark] = useState(""),
     [clock, tick] = useState(Date.now());
   const epoch = useRef(0),
     pending = useRef(false);
   const s = parse(signal),
-    pair = open?.pair || s?.pair,
-    paper = mode === "Paper" || !!open,
-    closed = history.filter((t) => t.paper),
-    today = closed.filter((t) => day(t.time) === day(clock)),
-    balance = paper
-      ? capital + closed.reduce((a, b) => a + b.pnl, 0)
-      : (live?.balance ?? NaN);
-  const quotePrice = quote?.quote,
-    spot = paper && manual ? +manual : quotePrice;
-  const contract =
-    quote?.contract ??
-    (paper && pair === "XAUUSD"
-      ? 100
-      : paper && pair && /^(EUR|GBP|NZD|AUD)USD$/.test(pair)
-        ? 100000
-        : NaN);
-  const floating =
-    open && spot
-      ? (spot - open.entry) * open.sign * open.contract * open.lot
-      : 0;
-  const pnl = paper
-    ? today.reduce((a, b) => a + b.pnl, 0) + floating
-    : (live?.dayPnl ?? NaN);
-  const count = paper ? today.length + Number(!!open) : (live?.count ?? NaN),
+    pair = s?.pair,
+    balance = live?.balance ?? NaN,
+    contract = quote?.contract ?? NaN,
+    pnl = live?.dayPnl ?? NaN,
+    count = live?.count ?? NaN,
     risk = s ? Math.abs(s.entry - s.sl) * contract * lot : NaN;
+  const mode = ["Semi-auto", "Live auto scalp"].includes(storedMode)
+    ? storedMode
+    : "Off";
   const hit = pnl <= -g.loss || pnl >= g.profit,
     blocked = hit || locked === day(clock);
   const reason = !s
@@ -87,7 +67,7 @@ export function Forex({
       ? "Daily lock"
       : mode === "Off"
         ? "Trading off"
-        : !paper && (!live?.riskEnforced || !quote?.contract)
+        : !live?.riskEnforced || !quote?.contract
           ? "Require a risk-enforcing gateway and contract quote"
           : !Number.isFinite(balance) || balance <= 0 || risk > balance
             ? "Insufficient balance"
@@ -99,13 +79,13 @@ export function Forex({
   useEffect(() => {
     if (hit && locked !== day(clock)) {
       lock(day(clock));
-      if (url && !paper)
+      if (url && live)
         stopAllTrades(url, false).catch(() => say("Remote stop unconfirmed"));
     }
   }, [hit, locked, clock]);
   useEffect(() => {
     price(undefined);
-    mark("");
+
     if (!pair || !url) return;
     let current = true;
     async function poll() {
@@ -126,44 +106,11 @@ export function Forex({
       clearInterval(id);
     };
   }, [pair, url]);
-  function close() {
-    if (!open || !spot || !Number.isFinite(spot) || spot <= 0)
-      return say("Enter a valid exit price");
-    save([
-      {
-        id: crypto.randomUUID(),
-        paper: true,
-        pair: open.pair,
-        entry: open.entry,
-        exit: spot,
-        pnl: floating,
-        time: Date.now(),
-      },
-      ...history,
-    ]);
-    position(null);
-    say("Trade recorded. Open Journal to add your reason.");
-  }
-  useEffect(() => {
-    if (
-      open &&
-      quotePrice &&
-      !manual &&
-      ((quotePrice - open.tp) * open.sign >= 0 ||
-        (quotePrice - open.sl) * open.sign <= 0)
-    )
-      close();
-  }, [quotePrice, open]);
+
   async function execute() {
-    if (reason || !s || busy || pending.current || open)
+    if (reason || !s || busy || pending.current)
       return say(reason || "Order pending");
-    if (paper) {
-      position({ ...s, contract, lot });
-      mark("");
-      say("Simulated entry at signal price");
-      read("");
-      return;
-    }
+
     if (
       mode !== "Semi-auto" ||
       !(await ask(
@@ -246,17 +193,15 @@ export function Forex({
     };
     reader.readAsDataURL(file);
   }
-  const rows = history.filter((t) => !!t.paper === paper);
+  const rows = history.filter((t) => !t.paper);
   return (
     <>
       {!page && (
         <>
           <button className="cover balance" onClick={() => go("Performance")}>
-            <small>{paper ? "Paper" : "MT5"} balance · USD</small>
+            <small>MT5 balance · USD</small>
             <strong>{Number.isFinite(balance) ? money(balance) : "—"}</strong>
-            <span>
-              Equity {paper ? money(balance + floating) : (live?.equity ?? "—")}
-            </span>
+            <span>Equity {live?.equity ?? "—"}</span>
             <div className="flex justify-between mt-5">
               <span>Today {Number.isFinite(pnl) ? money(pnl) : "—"}</span>
               <span>{Number.isFinite(count) ? count : "—"} trades</span>
@@ -265,8 +210,8 @@ export function Forex({
           <div className="tiles">
             <Tile
               icon={ScanLine}
-              title={open ? "Position" : "Signal reader"}
-              value={open ? open.pair : "Text or screenshot"}
+              title="Signal reader"
+              value="Text or screenshot"
             />
             <Tile
               icon={ChartColumn}
@@ -360,7 +305,7 @@ export function Forex({
           <Activity
             cash
             rows={rows}
-            label={(paper ? "Paper" : "MT5") + " · Realized profit & loss"}
+            label={"MT5" + " · Realized profit & loss"}
           />
           <div className="glass">
             <b>Closed trades</b>
@@ -376,23 +321,55 @@ export function Forex({
       )}
       {page === "Trading mode" && (
         <div className="glass">
+          <h2 className="text-xl font-semibold">FXI setup</h2>
+          <Pick
+            label="Market"
+            items={markets}
+            value={watchPlan.pair}
+            select={(pair) => setWatchPlan({ ...watchPlan, pair })}
+          />
+          <label>
+            Lots
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={lot}
+              onChange={(e) => size(+e.target.value)}
+            />
+          </label>
+          <button className="pill" onClick={() => go("Risk Guard")}>
+            Risk Guard · {money(g.loss)} daily loss limit
+          </button>
+          {!live ? (
+            <button className="primary" onClick={() => go("Connection")}>
+              Connect MT5
+            </button>
+          ) : (
+            <p>Connected to MT5</p>
+          )}
+          <p>
+            Semi-auto asks before each order. Live auto scalp lets FXI place
+            repeated orders after you confirm.
+          </p>
+          {mode === "Semi-auto" && live && (
+            <button className="primary" onClick={() => go("Signal reader")}>
+              Review a signal
+            </button>
+          )}
           <b>
-            {paper
-              ? "Paper Trading Mode"
-              : mode === "Live auto scalp"
-                ? live?.autoActive
-                  ? "Auto active"
-                  : "Auto requested · verify broker"
-                : mode}
+            {mode === "Live auto scalp"
+              ? live?.autoActive
+                ? "Auto active"
+                : "Auto requested · verify broker"
+              : mode}
           </b>
           <div className="grid grid-cols-2 gap-2">
-            {["Off", "Paper", "Semi-auto", "Live auto scalp"].map((n) => (
+            {["Off", "Semi-auto", "Live auto scalp"].map((n) => (
               <button
                 className={mode === n ? "primary" : "pill"}
                 key={n}
-                disabled={
-                  busy || !!open || (!live && n !== "Paper" && n !== "Off")
-                }
+                disabled={busy || (!live && n !== "Off")}
                 onClick={async () => {
                   if (n === mode) return;
                   if (mode === "Live auto scalp" || live?.autoActive)
@@ -414,15 +391,18 @@ export function Forex({
                       !live ||
                       guard(
                         g,
-                        g.lot,
-                        "",
+                        lot,
+                        watchPlan.pair,
                         live.dayPnl ?? NaN,
                         live.count ?? NaN,
                         1,
                       ) ||
                       !(await ask(
                         "Allow FXI to scalp automatically?",
-                        "Your connected bot can place repeated live trades without asking again, even after you leave. You can lose real money. Daily loss limit " +
+                        watchPlan.pair +
+                          " · " +
+                          lot +
+                          " lots. Your connected bot can place repeated live trades without asking again, even after you leave. You can lose real money. Daily loss limit " +
                           money(g.loss) +
                           ", maximum " +
                           g.lot +
@@ -441,6 +421,8 @@ export function Forex({
                     wait(true);
                     try {
                       const a = await request(url, "auto", {
+                        pair: watchPlan.pair,
+                        lot,
                         limits: g,
                         id: crypto.randomUUID(),
                       });
@@ -462,8 +444,7 @@ export function Forex({
           <p>
             Balance{" "}
             {Number.isFinite(balance) ? <Amount value={balance} /> : "—"} ·
-            Equity {paper ? money(balance + floating) : (live?.equity ?? "—")} ·
-            Margin {paper ? "—" : (live?.margin ?? "—")}
+            Equity {live?.equity ?? "—"} · Margin {live?.margin ?? "—"}
           </p>
           <p>
             Today {Number.isFinite(pnl) ? <Amount value={pnl} /> : "—"} ·{" "}
@@ -487,7 +468,7 @@ export function Forex({
       {page === "Risk Guard" && (
         <div className="glass">
           <b>Risk Guard · UTC</b>
-          <fieldset disabled={!!open || mode === "Live auto scalp" || busy}>
+          <fieldset disabled={mode === "Live auto scalp" || busy}>
             {(Object.keys(g) as (keyof typeof defaults)[]).map((k, i) => (
               <label key={k}>
                 {
@@ -511,104 +492,70 @@ export function Forex({
                 />
               </label>
             ))}
-            <label>
-              Paper starting USD
-              <input
-                type="number"
-                value={capital}
-                onChange={(e) => bank(+e.target.value)}
-              />
-            </label>
           </fieldset>
         </div>
       )}
-      {(page === "Position" || page === "Signal reader") &&
-        (open ? (
-          <div className="glass">
-            <b>
-              Paper · {open.side} {open.pair} @ {open.entry}
-            </b>
-            <p>
-              SL {open.sl} · TP {open.tp}
-            </p>
-            <label>
-              Manual exit or gateway quote
-              <input
-                type="number"
-                value={manual}
-                placeholder={String(quotePrice || "")}
-                onChange={(e) => mark(e.target.value)}
-              />
-            </label>
-            <button onClick={close}>Close paper trade {money(floating)}</button>
-          </div>
-        ) : (
-          <div className="glass">
-            <b>Signal reader</b>
-            <textarea
-              value={signal}
-              placeholder="BUY XAUUSD 2650 SL 2640 TP 2670"
-              onChange={(e) => read(e.target.value)}
+      {page === "Signal reader" && (
+        <div className="glass">
+          <b>Signal reader</b>
+          <textarea
+            value={signal}
+            placeholder="BUY XAUUSD 2650 SL 2640 TP 2670"
+            onChange={(e) => read(e.target.value)}
+          />
+          <label>
+            Lots
+            <input
+              type="number"
+              step=".01"
+              value={lot}
+              onChange={(e) => size(+e.target.value)}
             />
-            <label>
-              Lots
+          </label>
+          {["Read screenshot", "Analyze chart"].map((n, i) => (
+            <label key={n}>
+              {n}
               <input
-                type="number"
-                step=".01"
-                value={lot}
-                onChange={(e) => size(+e.target.value)}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) upload(f, !!i);
+                }}
               />
             </label>
-            {["Read screenshot", "Analyze chart"].map((n, i) => (
-              <label key={n}>
-                {n}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) upload(f, !!i);
-                  }}
-                />
-              </label>
-            ))}
-            {s && (
-              <motion.div
-                data-swipe
-                className="glass touch-pan-y"
-                drag="x"
-                dragSnapToOrigin
-                onDragEnd={(_, info) => {
-                  if (info.offset.x > 75) execute();
-                  if (info.offset.x < -75) read("");
-                }}
-              >
-                <b>
-                  {s.side} {s.pair} @ {s.entry}
-                </b>
-                <p>
-                  SL {s.sl} · TP {s.tp}
-                </p>
-                <p>
-                  {Number.isFinite(risk) && balance > 0
-                    ? "Risk " +
-                      money(risk) +
-                      " (" +
-                      ((risk / balance) * 100).toFixed(2) +
-                      "%)"
-                    : "Risk unavailable"}
-                </p>
-                {reason || "← Skip · Execute →"}
-                {paper && !quote && (
-                  <small>
-                    Manual simulation · assumed contract {contract || "unknown"}{" "}
-                    units per lot
-                  </small>
-                )}
-              </motion.div>
-            )}
-          </div>
-        ))}
+          ))}
+          {s && (
+            <motion.div
+              data-swipe
+              className="glass touch-pan-y"
+              drag="x"
+              dragSnapToOrigin
+              onDragEnd={(_, info) => {
+                if (info.offset.x > 75) execute();
+                if (info.offset.x < -75) read("");
+              }}
+            >
+              <b>
+                {s.side} {s.pair} @ {s.entry}
+              </b>
+              <p>
+                SL {s.sl} · TP {s.tp}
+              </p>
+              <p>
+                {Number.isFinite(risk) && balance > 0
+                  ? "Risk " +
+                    money(risk) +
+                    " (" +
+                    ((risk / balance) * 100).toFixed(2) +
+                    "%)"
+                  : "Risk unavailable"}
+              </p>
+              {reason || "← Skip · Execute →"}
+            </motion.div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -798,11 +745,7 @@ export function Journal({
       )}
       {page === "Insights" && (
         <>
-          <Activity
-            rows={trades}
-            cash
-            label="Paper + MT5 · Realized profit & loss"
-          />
+          <Activity rows={trades} cash label="MT5 · Realized profit & loss" />
           <div className="glass">
             {trades.length ? (
               <>
@@ -868,7 +811,7 @@ export function Journal({
               className="glass touch-pan-y"
             >
               <b>
-                {t.paper ? "Paper" : "MT5"} · {t.pair} · {money(t.pnl)}
+                MT5 · {t.pair} · {money(t.pnl)}
               </b>
               <small>
                 {new Date(t.time).toLocaleString()} · {t.entry} → {t.exit}

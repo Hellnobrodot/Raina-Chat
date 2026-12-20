@@ -14,7 +14,6 @@ import { CameraIcon as Camera } from "@phosphor-icons/react/Camera";
 import { BellIcon as Bell } from "@phosphor-icons/react/Bell";
 import { SpeedometerIcon as Gauge } from "@phosphor-icons/react/Speedometer";
 import { GasPumpIcon as Fuel } from "@phosphor-icons/react/GasPump";
-import { FlaskIcon as FlaskConical } from "@phosphor-icons/react/Flask";
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
@@ -131,7 +130,10 @@ export default function Aether() {
               )}
             </div>
             {i === 3 ? (
-              <Journal trades={history} save={save} />
+              <Journal
+                trades={history.filter((t) => !t.paper)}
+                save={(t) => save([...history.filter((x) => x.paper), ...t])}
+              />
             ) : (
               <Device key={i} i={i} history={history} save={save} />
             )}
@@ -150,7 +152,7 @@ function Device({
   history: Trade[];
   save: (t: Trade[]) => void;
 }) {
-  const { worldPage: page, setWorldPage: go } = useRaina();
+  const { worldPage: page, setWorldPage: go, backScreen } = useRaina();
   const [cfg, update] = useSaved<Record<string, string>>(worlds[i], {}),
     [url, link] = useSaved(worlds[i] + "url", ""),
     [state, status] = useState<Snapshot>(),
@@ -171,6 +173,7 @@ function Device({
       if (first) {
         link(cfg.url);
         pw("");
+        if (i === 0 && value.status === "Connected") backScreen();
       }
       status(value);
       latency(Math.round(performance.now() - start));
@@ -209,7 +212,12 @@ function Device({
       {!page && (
         <button className="connection" onClick={() => go("Connection")}>
           <span className={live ? "connected" : ""} />
-          {state?.status || "Disconnected"} ·{" "}
+          {live
+            ? "Connected"
+            : state?.status === "VPS Offline"
+              ? "VPS offline"
+              : ["MT5", "Car", "House"][i] + " not connected"}{" "}
+          ·{" "}
           {live
             ? "Manage connection"
             : "Connect " + ["MT5", "tracker", "home"][i]}
@@ -234,7 +242,12 @@ function Device({
           <div className="flex justify-between items-center">
             <b>
               <span style={{ color: live ? "green" : "red" }}>● </span>
-              {state?.status || "Disconnected"} {live && ping + " ms"}
+              {live
+                ? "Connected"
+                : state?.status === "VPS Offline"
+                  ? "VPS offline"
+                  : ["MT5", "Car", "House"][i] + " not connected"}{" "}
+              {live && ping + " ms"}
             </b>
             {url && (
               <button aria-label="Refresh" onClick={() => refresh()}>
@@ -290,7 +303,7 @@ function Device({
                 </label>
               )}
               <button className="primary" onClick={() => refresh(true)}>
-                Connect and test
+                Connect
               </button>
             </div>
           )}
@@ -322,7 +335,7 @@ function Remote({
 }) {
   const { worldPage: page, setWorldPage: go } = useRaina();
   const [pending, wait] = useState(false);
-  const [samples, record] = useSaved<number[]>("gateDemo", []);
+
   const [events, log] = useSaved<number[]>("gate:" + url, []);
   const last = useRef<boolean | undefined>(undefined);
   useEffect(() => {
@@ -332,11 +345,6 @@ function Remote({
   }, [live]);
   const [spoken, speak] = useState("");
   const [message, set] = useState(""),
-    [demo, toggle] = useSaved(car ? "demoCar" : "demoHome", false),
-    [sim, patch] = useSaved<Record<string, boolean>>(
-      car ? "carState" : "homeState",
-      {},
-    ),
     [driving, drive] = useState(false),
     [audio, music] = useState("");
   const [rules, change] = useSaved<Record<string, string>>(
@@ -347,7 +355,7 @@ function Remote({
   const current = useRef(live);
   current.current = live;
   async function action(command: string) {
-    if (pending || (!live && !demo)) return;
+    if (pending || !live) return;
     const warning = /automation|alerts|movement/i.test(command)
       ? "This changes automatic actions and location monitoring on your gateway. Arrival routines may open the gate without another prompt."
       : /gate/i.test(command)
@@ -364,35 +372,13 @@ function Remote({
     if (
       !(await ask(
         command + "?",
-        (!live
-          ? "Simulation only. No device will be affected. "
-          : "This sends a live device command. ") + warning,
+        "This sends a live device command. " + warning,
       ))
     )
       return;
     if (live !== current.current)
       return set("Connection changed. Review the device first.");
-    if (!live && demo) {
-      if (command === "Open gate" && !sim[command])
-        record((old) => [Date.now(), ...old]);
-      const opposite = [
-        "Lock",
-        "Unlock",
-        "Start engine",
-        "Stop engine",
-        "Open gate",
-        "Close gate",
-        "Lights on",
-        "Lights off",
-        "Plug on",
-        "Plug off",
-      ];
-      const j = opposite.indexOf(command);
-      if (j < 0) set("Simulated honk");
-      else patch({ ...sim, [command]: true, [opposite[j ^ 1]]: false });
-      return;
-    }
-    if (!live) return;
+
     try {
       wait(true);
       set("");
@@ -440,8 +426,7 @@ function Remote({
   }
   const lat = live?.lat,
     lng = live?.lng;
-  const simulation = !live && demo;
-  const openings = simulation ? samples : events;
+  const openings = events;
   const controls = car
     ? ([
         ["Doors locked", Lock, "Lock", "Unlock", live?.locked],
@@ -484,7 +469,7 @@ function Remote({
               onClick={() => go("Gate activity")}
               aria-label="View gate openings"
             >
-              <small>{simulation ? "Simulation" : "Recorded today"}</small>
+              <small>{"Recorded today"}</small>
               <strong>
                 {
                   openings.filter(
@@ -497,24 +482,6 @@ function Remote({
             </button>
           )}
           <section className="glass">
-            {!live && (
-              <Switch
-                icon={FlaskConical}
-                label="Local simulation"
-                on={demo}
-                change={async () => {
-                  if (
-                    !(await ask(
-                      demo ? "Leave simulation?" : "Use simulation?",
-                      "Simulated controls change only your local preview. They never operate physical devices.",
-                    ))
-                  )
-                    return;
-                  toggle(!demo);
-                  set("");
-                }}
-              />
-            )}
             {controls.map(([label, Icon, yes, no, value]) =>
               live && value == null ? (
                 <div key={yes}>
@@ -534,17 +501,15 @@ function Remote({
                   key={yes}
                   icon={Icon}
                   label={label}
-                  disabled={pending || (!live && !demo)}
-                  on={simulation ? !!sim[yes] : !!value}
-                  change={() =>
-                    action((simulation ? sim[yes] : value) ? no : yes)
-                  }
+                  disabled={pending || !live}
+                  on={!!value}
+                  change={() => action(value ? no : yes)}
                 />
               ),
             )}
             {car && (
               <button
-                disabled={pending || (!live && !demo)}
+                disabled={pending || !live}
                 onClick={() => action("Honk")}
                 className="readings"
               >
@@ -580,15 +545,14 @@ function Remote({
       {page === "Gate activity" && (
         <>
           <Activity
-            label={(simulation ? "Simulated" : "Observed") + " gate openings"}
+            label={"Observed" + " gate openings"}
             rows={openings.map((time) => ({ time, pnl: 1 }))}
           />
           <section className="glass">
             <b>Opening history</b>
             <small>
-              {simulation
-                ? "Local simulation only"
-                : "Counts closed-to-open changes while House is open. Short openings between 15-second checks may be missed."}
+              Counts closed-to-open changes while House is open. Short openings
+              between checks may be missed.
             </small>
             {openings.slice(0, 50).map((t) => (
               <p key={t}>{new Date(t).toLocaleString()}</p>

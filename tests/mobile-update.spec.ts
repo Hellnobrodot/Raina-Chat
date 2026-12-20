@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test.use({ viewport: { width: 360, height: 800 } });
+test.use({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 });
 test("mobile text, sender colour, composer and navigation", async ({
   page,
 }) => {
@@ -15,6 +15,13 @@ test("mobile text, sender colour, composer and navigation", async ({
   const bubble = page.locator(".userMsg > div").first();
   await expect(bubble).toHaveCSS("background-color", "rgb(4, 102, 200)");
   await expect(bubble).toHaveCSS("font-size", "14px");
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--chat-size", "21px"),
+  );
+  await expect(page.locator(".markdown p").first()).toHaveCSS(
+    "font-size",
+    "14px",
+  );
   await expect(page.locator(".markdown").first()).toHaveCSS(
     "font-size",
     "14px",
@@ -95,15 +102,27 @@ test("Back unwinds nested settings, AETHER worlds, tabs and temporary chat", asy
   await expect(page.getByText("Welcome, Alex!")).toBeVisible();
 });
 test("AETHER switches, gate records and nested Back", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aether.Houseurl",
+      JSON.stringify("https://gateway.invalid"),
+    ),
+  );
+  let open = false;
+  await page.route("https://gateway.invalid/**", (route) => {
+    if (route.request().url().endsWith("/command"))
+      open = route.request().postDataJSON().command === "Open gate";
+    return route.fulfill({
+      json: { status: "Connected", ok: true, gate: open },
+    });
+  });
   await page.goto("/");
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await tap("AETHER");
   await page.getByText("House", { exact: true }).click();
   const gate = page.getByRole("switch", { name: "Front gate" });
-  await expect(gate).toBeDisabled();
-  await page.getByRole("switch", { name: "Local simulation" }).click();
-  await tap("Confirm");
+  await expect(gate).toBeEnabled();
   await gate.click();
   await tap("Cancel");
   await expect(gate).not.toBeChecked();
@@ -177,18 +196,20 @@ test("FXI displays the connected balance separately from paper and charts closed
   await page.getByRole("button", { name: "Performance", exact: true }).click();
   await expect(page.locator(".world section strong")).toHaveText("$10.75");
 });
-test("FXI session form submits to chat without orders", async ({ page }) => {
+test("FXI opens setup outside chat and releases the model picker", async ({
+  page,
+}) => {
   await page.goto("/");
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await page.getByLabel("Message", { exact: true }).click();
   for (const n of ["Select model, Raina", "Choose model", "FXI", "Done"])
     await tap(n);
-  await page.getByLabel("Session notes").fill("Watch XAUUSD for 30 min");
-  await tap("Fill from notes");
-  await expect(page.locator(".fxform")).toContainText("XAUUSD");
-  await tap("Ask FXI");
-  await expect(page.locator(".answer")).toContainText("Market watch");
+  await expect(page.getByText("FXI setup")).toBeVisible();
+  await tap("Connect MT5");
+  await tap("Home");
+  await expect(page.locator(".fxform")).toHaveCount(0);
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });
 test("Monitor observes mocked quotes and ends without ordering", async ({
   page,

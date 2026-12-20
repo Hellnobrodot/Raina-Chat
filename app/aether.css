@@ -255,73 +255,91 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.aura {
-  position: absolute;
-  inset: 0 0 auto;
-  height: min(580px, 78vh);
-  background: url(/scenes/halo.webp) center/cover;
-  opacity: 0.53;
-  mask-image: linear-gradient(transparent, #000 30%, transparent);
-  z-index: -1;
-  pointer-events: none;
+
+[data-aether-home="yes"] {
+  background: #afd7ff url(/scenes/halo.webp) center/100% 100% no-repeat;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .aura {
-    background-image: url(/scenes/halo-motion.webp);
-  }
+.world[data-world-detail] .aura {
+  position: absolute;
+  inset: 0;
+  height: 440px;
+  pointer-events: none;
+  z-index: -1;
+  background: url(/scenes/halo.webp) center/cover;
+  opacity: 0.38;
+  mask-image: linear-gradient(black, transparent);
 }
 .buddy {
-  position: relative;
-  background: #d3edff url(/scenes/buddy.webp) center/100% 100%;
-  aspect-ratio: 2;
-  margin: 14px 0 20px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-radius: 28px;
-  padding: 6%;
-  color: #0a182b;
-  box-shadow: 0 15px 30px #04559c15;
-  container-type: inline-size;
-}
-.buddy h1 {
-  font-size: 9cqw;
-  line-height: 1.2;
-  letter-spacing: -0.06em;
-  max-width: 50%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  align-items: center;
+  justify-content: space-between;
+  color: #051c39;
+  padding: 18px 0 20px 8px;
+  min-height: 172px;
 }
 .buddy span {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.21em;
-  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.buddy h1 {
+  font-size: clamp(31px, 10vw, 58px);
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  font-weight: 780;
 }
 .buddy p {
-  opacity: 0.7;
-  margin-top: 5px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
-.buddy i {
+.doll {
+  position: relative;
+  flex: 0 0 45%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  background: url(/scenes/buddy.webp) center/contain no-repeat;
+  filter: drop-shadow(0 10px 8px #00256b42);
+  transform-origin: center bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-aether-home="yes"] {
+    background-image: url(/scenes/halo-motion.webp);
+  }
+  [aria-hidden="false"] .doll {
+    animation: greet 950ms ease-in-out both;
+  }
+}
+@keyframes greet {
+  12% {
+    transform: scale(1.05, 0.88);
+  }
+  38% {
+    transform: translateY(-17%) rotate(-7deg);
+  }
+  58% {
+    transform: scale(1.04, 0.91);
+  }
+  76% {
+    transform: translateY(-6%) rotate(4deg);
+  }
+}
+.doll i {
   position: absolute;
-  width: 8.8%;
+  top: 22%;
+  left: 22.7%;
+  width: 24%;
   aspect-ratio: 1;
   border-radius: 50%;
-  left: 63.3%;
-  top: 30.5%;
   background: radial-gradient(
-    circle at 42% 30%,
-    white 20%,
-    #dfedff 65%,
-    #799bd2
+    circle at 60% 30%,
+    white 18%,
+    #dee5fc 65%,
+    #8191bc
   );
-  box-shadow: 0 3px 5px #001c6633;
 }
-.buddy i + i {
-  left: 73.4%;
-  top: 28.2%;
+.doll i + i {
+  left: 48%;
 }
+
 .buddy i:after {
   content: "";
   position: absolute;
@@ -331,45 +349,42 @@
   transform: translate(calc(var(--x, 0%) * 2.5), calc(var(--y, 0%) * 2.5));
   transition: transform 0.11s;
 }
+
 .world .garage {
-  margin-bottom: 14px;
+  background: var(--card);
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 0 0 10px;
   text-align: center;
-  padding: 8px 0 12px;
-  background:
-    linear-gradient(#ffffff3b, #fff9),
-    url(/scenes/halo.webp) center/cover;
-  color: #081732;
+  box-shadow: var(--depth);
 }
 .world .garage small,
 .garage a {
-  color: #324866;
+  display: inline-block;
   font-size: 11px;
+  margin: 8px 5px 0;
+  color: var(--sub);
 }
-.garage button {
-  width: 42px;
-}
-.garage button i {
-  display: block;
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  box-shadow: inset 1px 2px 4px #ffffff70;
-}
-.garage button[aria-pressed="true"] i {
-  outline: 2px solid black;
-  outline-offset: 3px;
-}
-.orbit {
-  cursor: grab;
-  touch-action: none;
-  aspect-ratio: 1.9;
+.garage .orbit {
   position: relative;
-  background: radial-gradient(
-    ellipse 46% 13% at 50% 74%,
-    #13244566,
-    transparent
-  );
+  width: 100%;
+  aspect-ratio: 2.05;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 44% 13% at 50% 75%, #080c16bf, transparent),
+    linear-gradient(#d5e4f62e, #222e4445),
+    url(/scenes/garage.webp) center/cover;
 }
+.orbit canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .orbit:active {
   cursor: grabbing;
 }
@@ -394,16 +409,14 @@
 .world .world-tile:nth-child(4n + 3) {
   background: color-mix(in srgb, var(--card) 65%, transparent);
 }
-.world button,
-.fxform button {
+.world button {
   transition:
     box-shadow 0.18s,
     background-color 0.17s,
     scale 0.19s;
   -webkit-tap-highlight-color: transparent;
 }
-.world button:active,
-.fxform button:active {
+.world button:active {
   scale: 0.97;
   box-shadow: inset 0 0 0 200px #3884d31c;
 }
@@ -433,8 +446,7 @@
   background: #05112561;
   backdrop-filter: blur(9px);
 }
-.caution > div,
-.fxform {
+.caution > div {
   border: 1px solid #ffffff55;
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   backdrop-filter: blur(25px);
@@ -445,14 +457,12 @@
 .caution h2 {
   margin: 14px 0 6px;
 }
-.caution p,
-.fxform p {
+.caution p {
   color: var(--sub);
   line-height: 1.5;
   margin-bottom: 18px;
 }
 .world .caution button,
-.fxform .approve,
 .world .approve {
   display: block;
   width: 100%;
@@ -464,14 +474,7 @@
   background: var(--ink);
   margin: 9px 0;
 }
-.fxform {
-  width: min(92%, 510px);
-  margin: 18px auto;
-  flex-shrink: 0;
-  background: var(--paper);
-  padding: 14px;
-}
-.fxform button,
+
 .pick button {
   min-height: 44px;
   padding: 10px;
@@ -489,7 +492,7 @@
   justify-content: space-between;
   margin-bottom: 10px;
 }
-.fxform .fx-title,
+
 .world .watch-link {
   padding: 18px;
   min-height: 66px;
@@ -497,7 +500,7 @@
 .world .watch-link small {
   color: #142643;
 }
-.fxform textarea,
+
 .pick > button {
   display: flex;
   align-items: center;
@@ -538,11 +541,7 @@
 .pick button[aria-pressed="true"] {
   background: #1677ce22;
 }
-.fxform small {
-  display: block;
-  text-align: center;
-  color: var(--sub);
-}
+
 .world .stoprow {
   display: flex;
   justify-content: space-around;
@@ -566,8 +565,7 @@
   margin: 10px 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .world *,
-  .fxform * {
+  .world * {
     transition: none !important;
   }
 }
