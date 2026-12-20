@@ -182,7 +182,11 @@ test("mobile attachments, provider search and royal blue send", async ({
         .getByRole("button", { name: label, exact: true }),
     ).toBeVisible();
   await button(page, "Plugins").click();
-  await page.getByPlaceholder("Search plugins").fill("Gmail");
+  const search = page.getByPlaceholder("Search plugins");
+  await expect(search).toBeInViewport();
+  await page.getByText("Figma", { exact: true }).scrollIntoViewIfNeeded();
+  await expect(search).not.toBeInViewport();
+  await search.fill("Gmail");
   await expect(page.getByText("Gmail", { exact: true })).toBeVisible();
   await expect(page.locator("img[src*=gmail]")).toHaveJSProperty(
     "complete",

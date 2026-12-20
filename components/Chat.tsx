@@ -5,15 +5,7 @@ import { useRaina } from "@/lib/store";
 import { suggestions, models, download, assistants } from "@/lib/data";
 import { Icon } from "./UI";
 import Composer from "./Composer";
-import { Surface } from "./Surface";
 import { motion } from "motion/react";
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react/EnvelopeSimple";
-import { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
-import { CodeBlockIcon } from "@phosphor-icons/react/CodeBlock";
-import { ChartBarIcon } from "@phosphor-icons/react/ChartBar";
-import { ImagesIcon } from "@phosphor-icons/react/Images";
-import { FileTextIcon } from "@phosphor-icons/react/FileText";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
 import ChatMessage from "./ChatMessage";
 function Welcome() {
   const r = useRaina(),
@@ -54,19 +46,16 @@ function Welcome() {
             title: "Build a website",
             desc: "Start with a portfolio",
             text: "Build a portfolio website",
-            icon: CodeBlockIcon,
           },
           {
             title: "Write a function",
             desc: "Work with JavaScript",
             text: "Write a JavaScript function to double the numbers in an array",
-            icon: FileTextIcon,
           },
           {
             title: "Explain code",
             desc: "Understand a snippet",
             text: "Explain this code line by line: ",
-            icon: LightbulbIcon,
           },
         ]
       : r.model === 2
@@ -74,24 +63,21 @@ function Welcome() {
             title,
             text: title,
             desc: "Create a title card",
-            icon: ImagesIcon,
           }))
         : r.model === 3
           ? ["Architecture", "World history", "Climate"].map((title) => ({
               title,
               text: title,
               desc: "Look up sources",
-              icon: GlobeIcon,
             }))
           : [
-              { ...suggestions[0], icon: EnvelopeSimpleIcon },
-              { ...suggestions[2], icon: CodeBlockIcon },
+              { ...suggestions[0] },
+              { ...suggestions[2] },
               {
                 ...suggestions[3],
                 desc: "Map out a new idea",
-                icon: ChartBarIcon,
               },
-              { ...suggestions[1], icon: LightbulbIcon },
+              { ...suggestions[1] },
             ];
   return (
     <motion.section
@@ -117,34 +103,20 @@ function Welcome() {
             key={title}
             onClick={() => r.fill(text)}
             className={
-              "relative isolate min-h-28 p-3 flex flex-col items-center justify-center gap-2 text-sm font-medium " +
+              "relative isolate overflow-hidden rounded-[20px] bg-[#f7f7f7] text-[#202024] min-h-28 md:min-h-36 flex items-end justify-center px-2 pb-3 text-sm font-medium " +
               (items.length === 3 && i === 2 ? "col-span-2" : "")
             }
           >
-            <Surface radius={[22, 29, 29, 22][i]} />
             <img
               alt=""
-              className="size-14 drop-shadow-md"
+              className="absolute inset-0 -z-10 w-full h-full object-cover [mask-image:linear-gradient(black_46%,transparent_82%)]"
               src={
-                "/art/" +
-                (r.model === 1
-                  ? ["laptop", "gear", "books"]
-                  : r.model
-                    ? [
-                        "globe-showing-europe-africa",
-                        "telescope",
-                        "artist-palette",
-                      ]
-                    : [
-                        "incoming-envelope",
-                        "laptop",
-                        "briefcase",
-                        "light-bulb",
-                      ])[i] +
-                ".svg"
+                r.model
+                  ? "/scenes/texture" + [3, 1, 2][i] + ".svg"
+                  : "/scenes/home" + i + ".svg"
               }
             />
-            {title}
+            <span className="bg-[#f7f7f7]/75 rounded-lg px-1">{title}</span>
           </motion.button>
         ))}
       </div>{" "}

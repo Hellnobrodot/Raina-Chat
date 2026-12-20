@@ -28,7 +28,7 @@ export default function Connectors({ tools = false }: { tools?: boolean }) {
     built = tools ? plugins.filter((p) => matches(p.name)) : [];
   return (
     <div>
-      <div className="sticky top-[86px] z-10 bg-[var(--paper)] pb-3">
+      <div className="pb-3">
         <div className="flex gap-2 items-center px-4 rounded-full bg-[var(--soft)]">
           <Search size={19} />
           <input
