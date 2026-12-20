@@ -241,7 +241,7 @@ function Screen() {
                   <Hub />
                 ) : (
                   <>
-                    <TopBar />
+                    {(tab !== 1 || r.worldIndex < 0) && <TopBar />}
                     {tab === 1 ? (
                       <Aether />
                     ) : r.isHome ? (

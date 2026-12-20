@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { useState, useEffect } from "react";
-import { Copy, Share, Download, ArrowLeft, Info } from "lucide-react";
+import { Copy, Share, Download, X, Info } from "lucide-react";
 import { useRaina } from "@/lib/store";
 import { date, download } from "@/lib/data";
 import { getFile, readText, saveFile } from "@/lib/files";
@@ -336,7 +336,7 @@ function Usage() {
             aria-label="Back"
             onClick={() => r.setModal(null)}
           >
-            <ArrowLeft size={24} />
+            <X size={24} />
           </button>
           <b>Usage and limits</b>
         </header>

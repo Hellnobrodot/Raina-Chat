@@ -1,6 +1,6 @@
 import { useRaina } from "@/lib/store";
-import { useState } from "react";
-import { ArrowUpRightIcon as ArrowUpRight } from "@phosphor-icons/react/ArrowUpRight";
+import { useState, useEffect } from "react";
+import { Rotate3d } from "lucide-react";
 import type { Icon as LucideIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 export function Tile({
@@ -23,7 +23,6 @@ export function Tile({
     >
       <span>
         <Icon weight="fill" size={24} />
-        <ArrowUpRight size={17} />
       </span>
       <strong>{title}</strong>
       <small>{value}</small>
@@ -149,5 +148,76 @@ export function Activity({
             (cash ? " · " + bins[focus].count + " trades" : "")}
       </small>
     </section>
+  );
+}
+export function Turntable() {
+  const [angle, turn] = useState(10);
+  const [origin, start] = useState([0, 0]);
+  const frame = ((Math.round(angle) % 72) + 72) % 72;
+  useEffect(() => {
+    const images = Array.from({ length: 6 }, (_, i) => {
+      const img = new Image();
+      img.src = "/scenes/spin" + i + ".webp";
+      return img;
+    });
+    return () => images.forEach((img) => img.remove());
+  }, []);
+  const pos = Math.min(frame, 72 - frame);
+  return (
+    <div
+      className="studio garage"
+      data-swipe
+      role="slider"
+      tabIndex={0}
+      aria-label="Vehicle rotation"
+      aria-valuemin={0}
+      aria-valuemax={355}
+      aria-valuenow={frame * 5}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          turn(Math.round(angle) + (e.key === "ArrowLeft" ? -1 : 1));
+        }
+      }}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start([e.clientX, angle]);
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId))
+          turn(origin[1] + (e.clientX - origin[0]) / 5);
+      }}
+    >
+      <svg className="absolute" width="0" height="0" aria-hidden>
+        <defs>
+          <filter id="raina-paint" colorInterpolationFilters="sRGB">
+            <feComponentTransfer>
+              <feFuncR
+                type="table"
+                tableValues="0 .05 .07 .06 .02 .01 .08 .32 .84 1 1"
+              />
+              <feFuncG
+                type="table"
+                tableValues="0 .09 .15 .19 .28 .34 .40 .53 .72 .98 1"
+              />
+              <feFuncB
+                type="table"
+                tableValues="0 .13 .22 .32 .44 .6 .75 .94 1 1 1"
+              />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+      </svg>
+      <div
+        style={{
+          backgroundImage: "url(/scenes/spin" + Math.floor(pos / 7) + ".webp)",
+          backgroundPosition: "center " + ((pos % 7) * 100) / 6 + "%",
+          transform: frame > 36 ? "scaleX(-1)" : "",
+        }}
+      />
+      <small>
+        <Rotate3d size={17} /> Drag to rotate · {frame * 5}°
+      </small>
+    </div>
   );
 }

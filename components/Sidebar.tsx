@@ -92,7 +92,6 @@ import {
   ChartNoAxesColumn,
   ChevronDown,
   Library,
-  ArrowLeft,
 } from "lucide-react";
 import { tabs, useNavigation, spring } from "./Navigation";
 function HistoryList({ mobile = false }: { mobile?: boolean }) {
@@ -257,7 +256,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
           {mobile ? (
             <Icon
               label="Back"
-              icon={ArrowLeft}
+              icon={X}
               onClick={() => {
                 setSearching(false);
                 r.setQuery("");

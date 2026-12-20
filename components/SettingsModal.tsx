@@ -4,7 +4,6 @@ import pkg from "../package.json";
 import { useState, useEffect, useRef, ReactNode } from "react";
 import { motion } from "motion/react";
 import {
-  ArrowLeft,
   Info,
   Search,
   ChevronRight,
@@ -257,11 +256,15 @@ export default function SettingsModal() {
       <div className="relative h-full p-0! tracking-[-.018em] text-[16px] max-md:text-[17px]">
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-5 pt-[max(16px,env(safe-area-inset-top))] bg-[color-mix(in_srgb,var(--paper)_84%,transparent)] backdrop-blur-md">
           <button
-            className={circle}
+            className={
+              history.length
+                ? "sr-only focus:not-sr-only md:not-sr-only"
+                : circle
+            }
             aria-label={history.length ? "Back" : "Close"}
             onClick={back}
           >
-            <ArrowLeft />
+            {history.length ? "Back" : <X />}
           </button>
           <strong className="font-semibold">
             {t === "Privacy center" ? "" : t}

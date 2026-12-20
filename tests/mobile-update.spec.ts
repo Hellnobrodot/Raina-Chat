@@ -154,7 +154,7 @@ test("Vehicle rotation stays in Car and journal saves a dated reflection", async
   await page.mouse.move(290, 290, { steps: 8 });
   await page.mouse.up();
   await expect(slider).not.toHaveAttribute("aria-valuenow", "50");
-  await tap("All worlds");
+  await page.evaluate(() => history.back());
   await page.getByText("Journal", { exact: true }).click();
   await tap("Reflection");
   await page.getByLabel("Daily reflection").fill("Patience");
@@ -321,4 +321,31 @@ test("Light confirmation cancels without commands and covers both directions", a
     );
   }
   expect(commands).toEqual(["Lights on", "Lights off"]);
+});
+test("Raina rotates while a reply is pending", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(
+    () => document.documentElement.style.getPropertyValue("--chat-size") !== "",
+  );
+  await page.getByLabel("Message", { exact: true }).fill("Hello");
+  await page.evaluate(() => {
+    const frames = new Set<string>();
+    Object.assign(window, { framesSeen: frames });
+    const sample = () => {
+      const mark = document.querySelector('[aria-label="Thinking"] svg');
+      if (mark) frames.add(getComputedStyle(mark).transform);
+      if (frames.size < 2) requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as Window & { framesSeen?: Set<string> }).framesSeen?.size,
+      ),
+    )
+    .toBeGreaterThan(1);
+  await expect(page.getByLabel("Thinking", { exact: true })).toHaveCount(0);
 });

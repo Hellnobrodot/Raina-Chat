@@ -66,16 +66,16 @@ export function Buddy({ name }: { name: string }) {
   useEffect(() => {
     const el = hero.current!;
     function follow(e: PointerEvent) {
-      const r = el.getBoundingClientRect();
+      const r = el.querySelector(".doll")!.getBoundingClientRect();
       el.style.setProperty(
         "--x",
-        Math.max(-1, Math.min(1, (e.clientX - r.left - r.width * 0.72) / 120)) *
+        Math.max(-1, Math.min(1, (e.clientX - r.left - r.width * 0.5) / 120)) *
           16 +
           "%",
       );
       el.style.setProperty(
         "--y",
-        Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * 0.38) / 140)) *
+        Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * 0.47) / 140)) *
           15 +
           "%",
       );

@@ -1,27 +1,32 @@
 import { motion } from "motion/react";
-export function Mark() {
+export function Mark({
+  compact = false,
+  thinking = false,
+}: {
+  compact?: boolean;
+  thinking?: boolean;
+}) {
   return (
     <motion.svg
       aria-hidden
-      viewBox="0 0 100 130"
-      className="mx-auto w-12 md:w-16 mb-5 fill-[#0466C8]"
-      whileHover={{ rotate: 7 }}
-      whileTap={{ scale: 0.88 }}
+      viewBox="0 0 476 476"
+      className={
+        thinking
+          ? "size-[18px] text-[#9299a3]"
+          : compact
+            ? "size-9 text-[#0466C8]"
+            : "mx-auto w-12 md:w-16 mb-5 text-[#0466C8]"
+      }
+      fill="currentColor"
+      initial={thinking ? { rotate: 0 } : { scale: 0.78, opacity: 0 }}
+      animate={thinking ? { rotate: [0, 360] } : { scale: 1, opacity: 1 }}
+      transition={
+        thinking
+          ? { repeat: Infinity, duration: 1.65, ease: "linear" }
+          : { type: "spring" }
+      }
     >
-      {[
-        "M4 70V25Q4 1 28 1H51V46Q51 70 27 70Z",
-        "M54 49V28a21 21 0 1 1 21 21Z",
-        "M45 73V94a21 21 0 1 1-21-21Z",
-        "M48 129V76Q48 52 72 52H97V105Q97 129 73 129Z",
-      ].map((d, i) => (
-        <motion.path
-          key={d}
-          d={d}
-          initial={{ scale: 0.65, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", delay: i * 0.055 }}
-        />
-      ))}
+      <path d="M144 82a72 72 0 1 0-72 72c112 0 112 168 0 168a72 72 0 1 0 72 72c0-112 188-112 188 0a72 72 0 1 0 72-72c-112 0-112-168 0-168a72 72 0 1 0-72-72c0 112-188 112-188 0Z" />
     </motion.svg>
   );
 }

@@ -271,11 +271,11 @@ test("plan switching and other worlds", async ({ page }) => {
   await button(page, "AETHER").click();
   for (const world of ["Car", "House", "Journal"]) {
     await page.getByText(world, { exact: true }).click();
-    await expect(button(page, "All worlds")).toBeVisible();
+    await expect(page.locator(".world h2").first()).toHaveText(world);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
-    await button(page, "All worlds").click();
+    await page.evaluate(() => history.back());
   }
 });
 test("mobile temporary mode and general preferences", async ({ page }) => {
@@ -291,7 +291,7 @@ test("mobile temporary mode and general preferences", async ({ page }) => {
   await button(page, "Help").click();
   await button(page, "Licenses").click();
   await expect(page.getByText("motion · MIT")).toBeVisible();
-  await button(page, "Back").click();
+  await page.evaluate(() => history.back());
   await button(page, "General").click();
   await page.getByText("Reference photos", { exact: false }).first().click();
   await page.getByRole("button", { name: /^Face photo/ }).click();
@@ -300,7 +300,7 @@ test("mobile temporary mode and general preferences", async ({ page }) => {
     .first()
     .setInputFiles("public/raina192.png");
   await expect(page.getByAltText("Face photo")).toBeVisible();
-  await button(page, "Back").click();
+  await page.evaluate(() => history.back());
   await page.getByText("Visual answers").click();
   await button(page, "Simple").click();
   await page.getByRole("switch", { name: "Homepage suggestions" }).click();

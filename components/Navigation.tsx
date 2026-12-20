@@ -1,7 +1,7 @@
 import { CirclesFourIcon } from "@phosphor-icons/react/CirclesFour";
 import { Surface } from "./Surface";
 import { motion } from "motion/react";
-import { Search, Settings, Mic, Pin, ArrowLeft } from "lucide-react";
+import { Search, Settings, Mic, Pin, X } from "lucide-react";
 import { useRaina } from "@/lib/store";
 import { useState, useRef, useEffect } from "react";
 import { House } from "lucide-react";
@@ -240,7 +240,7 @@ export function Hub() {
         </div>
         <Icon
           label="Back"
-          icon={ArrowLeft}
+          icon={X}
           className="hidden! md:flex!"
           onClick={() => r.setHub(false)}
         />

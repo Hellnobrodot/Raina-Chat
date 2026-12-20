@@ -17,7 +17,7 @@ import { GasPumpIcon as Fuel } from "@phosphor-icons/react/GasPump";
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useSaved } from "@/lib/worlds/local";
 import { useRaina } from "@/lib/store";
 import { request, Snapshot, Trade } from "@/lib/worlds/api";
@@ -25,12 +25,8 @@ import * as fx from "@/lib/worlds/fxi";
 import * as car from "@/lib/worlds/car";
 import * as house from "@/lib/worlds/house";
 import { Forex, Journal } from "./Forex";
-import dynamic from "next/dynamic";
+import { Turntable } from "./WorldUI";
 import { Buddy } from "./Glass";
-const Turntable = dynamic(() => import("./Coupe"), {
-  ssr: false,
-  loading: () => <div className="garage">Loading vehicle…</div>,
-});
 const worlds = ["FXI", "Car", "House", "Journal"];
 export default function Aether() {
   const r = useRaina(),
@@ -48,7 +44,25 @@ export default function Aether() {
       data-world-detail={i >= 0 ? "yes" : undefined}
       key={i}
     >
-      <div className="aura" aria-hidden />
+      {i < 0 ? (
+        <>
+          <svg width="0" height="0" aria-hidden className="absolute">
+            <defs>
+              <filter id="grass-cutout" colorInterpolationFilters="sRGB">
+                <feColorMatrix
+                  type="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 6 1 0 -0.4"
+                />
+                <feMorphology operator="erode" radius="1" result="trim" />
+                <feComposite in="SourceGraphic" in2="trim" operator="in" />
+              </filter>
+            </defs>
+          </svg>
+          <img src="/scenes/meadow.webp" className="meadow" alt="" />
+        </>
+      ) : (
+        <div className="aura" aria-hidden />
+      )}
       <motion.div
         className="mx-auto max-w-2xl px-4 pb-10"
         initial={i < 0 ? false : { x: 32 }}
@@ -110,13 +124,12 @@ export default function Aether() {
           </>
         ) : (
           <>
-            <div className="flex items-center gap-4 py-3">
+            <div className="flex items-center gap-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
               <button
-                className="round"
-                aria-label={page ? "Back" : "All worlds"}
+                className="sr-only focus:not-sr-only md:not-sr-only text-sm"
                 onClick={r.backScreen}
               >
-                <ArrowLeft />
+                {page ? "Back" : "All worlds"}
               </button>
               <h2 className="flex-1">{page || worlds[i]}</h2>
               {!page && i !== 3 && (

@@ -5,17 +5,9 @@ import { useState, useRef, useEffect, useLayoutEffect, ReactNode } from "react";
 import { LucideIcon, X, Check } from "lucide-react";
 import { Attachment } from "@/lib/data";
 import { getFile } from "@/lib/files";
+import { Mark } from "./Mark";
 export function Logo() {
-  return (
-    <svg aria-hidden className="size-9" viewBox="0 0 40 40">
-      <rect width="40" height="40" rx="20" fill="var(--ink)" />
-      <path
-        fill="var(--paper)"
-        fillRule="evenodd"
-        d="M11 9H21C32 9 33 21 26 24L31 31H24.8L18.6 21H21C26 21 26 13.5 21 13.5H16.4V31H11Z"
-      />
-    </svg>
-  );
+  return <Mark compact />;
 }
 export function Icon({
   label,

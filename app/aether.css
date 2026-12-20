@@ -257,7 +257,26 @@
 }
 
 [data-aether-home="yes"] {
-  background: #afd7ff url(/scenes/halo.webp) center/100% 100% no-repeat;
+  background: #1280ca url(/scenes/sky.webp) center/100% 100% no-repeat;
+}
+.meadow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  width: 100%;
+  height: min(36%, 52vw);
+  filter: url(#grass-cutout);
+  z-index: -1;
+}
+[data-aether-home="yes"] .world {
+  isolation: isolate;
+}
+[data-aether-home="yes"] .world > div:last-child {
+  position: relative;
+}
+[data-aether-home="yes"] .world button {
+  border: 1px solid #ffffff66;
 }
 .world[data-world-detail] .aura {
   position: absolute;
@@ -274,8 +293,14 @@
   align-items: center;
   justify-content: space-between;
   color: #051c39;
-  padding: 18px 0 20px 8px;
-  min-height: 172px;
+  padding: 8px 4px 8px 18px;
+  margin: 6px 0 14px;
+  min-height: 135px;
+  border-radius: 26px;
+  border: 1px solid #ffffffbb;
+  background: linear-gradient(120deg, #ffffffe0, #ffffff61);
+  box-shadow: 0 12px 36px #08365a12;
+  backdrop-filter: blur(18px);
 }
 .buddy span {
   font-weight: 600;
@@ -301,9 +326,6 @@
   transform-origin: center bottom;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-aether-home="yes"] {
-    background-image: url(/scenes/halo-motion.webp);
-  }
   [aria-hidden="false"] .doll {
     animation: greet 950ms ease-in-out both;
   }
@@ -324,9 +346,9 @@
 }
 .doll i {
   position: absolute;
-  top: 22%;
-  left: 22.7%;
-  width: 24%;
+  top: 40.8%;
+  left: 38.1%;
+  width: 11.9%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(
@@ -337,55 +359,59 @@
   );
 }
 .doll i + i {
-  left: 48%;
+  left: 49.4%;
 }
 
 .buddy i:after {
   content: "";
   position: absolute;
-  inset: 30%;
+  inset: 29%;
   border-radius: 50%;
   background: radial-gradient(circle at 65% 23%, white 7%, #061634 14%, black);
   transform: translate(calc(var(--x, 0%) * 2.5), calc(var(--y, 0%) * 2.5));
   transition: transform 0.11s;
 }
 
-.world .garage {
-  background: var(--card);
-  border-radius: 24px;
-  overflow: hidden;
-  padding: 0 0 10px;
-  text-align: center;
-  box-shadow: var(--depth);
-}
-.world .garage small,
-.garage a {
-  display: inline-block;
-  font-size: 11px;
-  margin: 8px 5px 0;
-  color: var(--sub);
-}
-.garage .orbit {
+.world .studio {
+  padding-bottom: 16px;
   position: relative;
-  width: 100%;
-  aspect-ratio: 2.05;
+  isolation: isolate;
+  overflow: hidden;
   touch-action: none;
   cursor: grab;
-  overflow: hidden;
+  margin-bottom: 12px;
   background:
-    radial-gradient(ellipse 44% 13% at 50% 75%, #080c16bf, transparent),
-    linear-gradient(#d5e4f62e, #222e4445),
-    url(/scenes/garage.webp) center/cover;
+    radial-gradient(
+      ellipse 106% 34% at 50% 68%,
+      #fbfeff 5%,
+      #dcecff 44%,
+      transparent 46%
+    ),
+    url(/scenes/sky.webp) center 60% / cover;
 }
-.orbit canvas {
+.studio:before {
+  content: "";
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  inset: 47% 10% 16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #0a305976, transparent 68%);
+  z-index: -1;
 }
-
-.orbit:active {
+.studio > div {
+  margin: auto;
+  width: 94%;
+  aspect-ratio: 592/312;
+  background-size: 100% 700%;
+  filter: url(#raina-paint);
+}
+.world .studio small {
+  position: absolute;
+  bottom: 5px;
+  width: 100%;
+  color: #153861;
+  font-size: 11px;
+}
+.studio:active {
   cursor: grabbing;
 }
 .world .world-tile {

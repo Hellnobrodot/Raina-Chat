@@ -169,12 +169,8 @@ export default function Chat() {
                 />
               ) : (
                 <div className="answer">
-                  <div className="dots" role="status" aria-label="Thinking">
-                    <motion.span
-                      className="block size-3 rounded-full bg-[var(--ink)]"
-                      animate={{ opacity: [1, 0.4, 1] }}
-                      transition={{ duration: 0.9, repeat: Infinity }}
-                    />
+                  <div role="status" aria-label="Thinking">
+                    <Mark thinking />
                   </div>
                 </div>
               ))}
