@@ -70,8 +70,14 @@ export function Avatar() {
     </span>
   );
 }
-import { useRef, useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { useState, useEffect } from "react";
+import {
+  motion,
+  AnimatePresence,
+  useTransform,
+  MotionValue,
+  useMotionValueEvent,
+} from "motion/react";
 import {
   PanelLeft,
   SquarePen,
@@ -171,7 +177,7 @@ function HistoryList({ mobile = false }: { mobile?: boolean }) {
                         label={"Options for " + c.title}
                         icon={Ellipsis}
                         onClick={(e) => r.toggle("recent", e, c.id)}
-                        className="absolute top-1/2 -translate-y-1/2 right-0 opacity-15 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="absolute top-1/2 -translate-y-1/2 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       />
                     </>
                   )}
@@ -199,7 +205,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
   return (
     <>
       {mobile && !searching ? (
-        <div className="flex justify-end pt-4 pe-1">
+        <div className="flex justify-end pt-[max(32px,env(safe-area-inset-top))] pe-1">
           <Icon
             label="Close sidebar"
             icon={X}
@@ -218,7 +224,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
               />
             </div>
             <button
-              className="flex shrink-0 items-center justify-center bg-[var(--ink)] text-[var(--paper)] rounded-full gap-2 h-11 text-[14px] font-medium hover:opacity-85"
+              className="flex shrink-0 items-center justify-center bg-[#00a4ec] text-white rounded-full gap-2 h-11 text-[14px] font-medium hover:opacity-85"
               onClick={() => r.go("new", r.model)}
             >
               <SquarePen size={17} />
@@ -274,7 +280,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
       {mobile ? (
         <div className="flex items-center justify-between shrink-0 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
           <button
-            className="flex justify-center items-center h-[52px] px-6 gap-3 bg-[#009fea] font-medium rounded-full text-white text-[17px]"
+            className="flex justify-center items-center h-[52px] px-6 gap-3 bg-[#00a4ec] font-medium rounded-full text-white text-[17px]"
             onClick={() => r.go("new", r.model)}
           >
             <SquarePen size={23} />
@@ -317,11 +323,24 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
     </>
   );
 }
-export default function Sidebar() {
+export default function Sidebar({
+  progress,
+}: {
+  progress: MotionValue<number>;
+}) {
   const r = useRaina(),
     { navigate, index } = useNavigation(),
     { pop, settings, drawer } = r;
-  const blockClick = useRef(0);
+  const [visible, setVisible] = useState(false);
+  useMotionValueEvent(progress, "change", (value) => setVisible(value > 0));
+  const x = useTransform(progress, [0, 1], ["-100%", "0%"]);
+  const opacity = useTransform(progress, [0, 0.55, 1], [0, 0.33, 1]);
+  const blur = useTransform(
+    progress,
+    [0, 0.5, 1],
+    ["blur(0px)", "blur(7px)", "blur(15px)"],
+  );
+  const veil = useTransform(progress, [0, 1], [0, 0.42]);
   const selected = r.data.chats.find((c) => c.id === pop?.id);
   const rail = [
     ["Library", Library, "library"],
@@ -350,7 +369,7 @@ export default function Sidebar() {
             className={
               "flex items-center justify-center size-10 rounded-full " +
               ((r.isHome || r.hub) && index === i
-                ? "bg-[var(--ink)] text-[var(--paper)]"
+                ? "bg-[#00a4ec] text-white"
                 : "hover:bg-[var(--soft)] text-[var(--sub)]")
             }
             onClick={() => navigate(i)}
@@ -412,59 +431,29 @@ export default function Sidebar() {
           </motion.aside>
         )}
       </AnimatePresence>
-      <AnimatePresence>
-        {drawer && (
+      {(visible || drawer) && (
+        <motion.div
+          className="fixed inset-0 z-30 lg:hidden"
+          style={{ backdropFilter: blur, WebkitBackdropFilter: blur }}
+          inert={!drawer}
+          onClick={() => r.setDrawer(false)}
+        >
           <motion.div
-            className="fixed inset-0 z-30 lg:hidden"
-            key="drawer"
-            initial={{
-              backdropFilter: "blur(0px)",
-              backgroundColor: "rgba(128,128,128,0)",
-            }}
-            animate={{
-              backdropFilter: "blur(32px)",
-              backgroundColor: "rgba(128,128,128,.12)",
-            }}
-            exit={{
-              backdropFilter: "blur(0px)",
-              backgroundColor: "rgba(128,128,128,0)",
-            }}
-            transition={{ duration: 0.24 }}
-            onClick={() => r.setDrawer(false)}
+            className="absolute inset-0 bg-[var(--paper)]"
+            style={{ opacity: veil }}
+          />
+          <motion.aside
+            role="dialog"
+            aria-label="Sidebar"
+            aria-modal="true"
+            style={{ x, opacity }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 md:bg-[var(--paper)] bg-[rgba(128,128,128,0.045)]"
           >
-            <motion.aside
-              role="dialog"
-              aria-label="Sidebar"
-              onClickCapture={(e) => {
-                if (Date.now() < blockClick.current) {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }
-              }}
-              onDragStart={() => {
-                blockClick.current = Date.now() + 800;
-              }}
-              onClick={(e) => e.stopPropagation()}
-              initial={{ x: "-100%", opacity: 0.6 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "-100%", opacity: 0 }}
-              transition={spring}
-              drag="x"
-              dragConstraints={{ right: 0 }}
-              dragElastic={0.08}
-              dragSnapToOrigin
-              onDragEnd={(_, info) => {
-                blockClick.current = Date.now() + 450;
-                if (info.offset.x < -65 || info.velocity.x < -420)
-                  r.setDrawer(false);
-              }}
-              className="flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 md:bg-[var(--paper)] bg-[color-mix(in_srgb,var(--paper)_75%,transparent)]"
-            >
-              <HistoryPanel mobile />
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <HistoryPanel mobile />
+          </motion.aside>
+        </motion.div>
+      )}
       {pop?.name === "recent" && selected && (
         <Popup>
           <ChatOptions chat={selected} />

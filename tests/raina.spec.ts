@@ -121,3 +121,43 @@ for (const [width, height] of [
     }
   });
 }
+
+test("drawer tracks touch, ignores vertical scroll and preserves a draft", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const draft = page.getByLabel("Message", { exact: true });
+  await draft.fill("Keep this draft");
+  await draft.blur();
+  const session = await page.context().newCDPSession(page);
+  const touch = async (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    x = 0,
+    y = 350,
+  ) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const drawer = page.getByRole("dialog", { name: "Sidebar" });
+  await touch("touchStart", 22);
+  await touch("touchMove", 35, 210);
+  await touch("touchEnd");
+  await expect(drawer).toHaveCount(0);
+  await touch("touchStart", 20);
+  await touch("touchMove", 200);
+  const panel = page.locator('aside[aria-label="Sidebar"]');
+  await expect(panel).toBeAttached();
+  await expect
+    .poll(async () => (await panel.boundingBox())?.x)
+    .toBeLessThan(-100);
+  await touch("touchMove", 330);
+  await touch("touchEnd");
+  await expect(drawer).toBeInViewport({ ratio: 0.95 });
+  await page.waitForTimeout(450);
+  await touch("touchStart", 310);
+  await touch("touchMove", 120);
+  await touch("touchEnd");
+  await expect(panel).toHaveCount(0);
+  await expect(draft).toHaveValue("Keep this draft");
+});

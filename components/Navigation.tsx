@@ -3,7 +3,21 @@ import { motion } from "motion/react";
 import { Search, Settings, Mic, Pin, ArrowLeft } from "lucide-react";
 import { useRaina } from "@/lib/store";
 import { useState, useRef, useEffect } from "react";
-import { HouseIcon } from "@phosphor-icons/react/House";
+import { House } from "lucide-react";
+function HouseIcon({
+  size,
+  color,
+  className,
+}: {
+  size: number;
+  color?: string;
+  className?: string;
+  weight?: string;
+}) {
+  return (
+    <House size={size} color={color} className={className} strokeWidth={2.25} />
+  );
+}
 import { CirclesFourIcon } from "@phosphor-icons/react/CirclesFour";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/ChatCircleDots";
 import { NoteIcon } from "@phosphor-icons/react/Note";
@@ -115,7 +129,7 @@ export function BottomNav() {
           <I
             size={26}
             className="relative"
-            color={index === i ? "currentColor" : "#909090"}
+            color={index === i ? "#00a4ec" : "#797979"}
             weight={index === i ? "fill" : "bold"}
           />
         </motion.button>
