@@ -1,0 +1,631 @@
+"use client";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useContext,
+  createContext,
+  useCallback,
+} from "react";
+import {
+  Data,
+  Chat,
+  Message,
+  Settings,
+  Attachment,
+  initial,
+  uid,
+  download,
+  models,
+  assistants,
+} from "./data";
+import { forget, purgeTemp, saveFile, getFile } from "./files";
+import { reply } from "./reply";
+import { artwork } from "./studio";
+export type Pop = { name: string; rect: DOMRect; id?: string };
+type Modal = { name: string; id?: string; text?: string; file?: Attachment };
+const key = "raina.workspace.v1";
+export function useWorkspace() {
+  const [data, setData] = useState<Data>(initial),
+    [ready, setReady] = useState(false);
+  const [route, setRoute] = useState("new"),
+    [model, setModel] = useState(0),
+    [temp, setTemp] = useState<Chat | null>(null);
+  const [collapsed, setCollapsed] = useState(false),
+    [drawer, setDrawer] = useState(false),
+    [query, setQuery] = useState("");
+  const [pop, setPop] = useState<Pop | null>(null),
+    [modal, setModal] = useState<Modal | null>(null),
+    [tab, setTab] = useState("General");
+  const [draft, setDraft] = useState(""),
+    [uploads, setUploads] = useState<Attachment[]>([]),
+    [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState(""),
+    [busy, setBusy] = useState(""),
+    [partial, setPartial] = useState("");
+  const [voice, setVoice] = useState(false),
+    [canvas, setCanvas] = useState(false),
+    [canvasText, setCanvasText] = useState("");
+  const [hub, setHub] = useState(false);
+  const [pinTool, setPinTool] = useState("");
+  const voiceButton = useRef<HTMLButtonElement>(null);
+  const timer = useRef<number>(0),
+    controller = useRef<AbortController | null>(null),
+    search = useRef<HTMLInputElement>(null),
+    input = useRef<HTMLTextAreaElement>(null);
+  const [page, id, mode] = route.split("/"),
+    settings = data.settings;
+  const current =
+    temp || data.chats.find((c) => page === "chat" && c.id === id);
+  const assistant =
+    current?.assistant ||
+    (page === "assistant" ? decodeURIComponent(id) : undefined);
+  const project = data.projects.find(
+    (p) => p.id === (page === "project" ? id : current?.project),
+  );
+  const isHome =
+    ["new", "chat", "assistant", "temp"].includes(page) ||
+    (page === "project" && mode === "new");
+  const dot = assistant === "Dot";
+  const home = useRef<{
+    path: string;
+    model: number;
+    draft: string;
+    uploads: Attachment[];
+  } | null>(null);
+  const dotDraft = useRef("");
+  function openDot() {
+    setDrawer(false);
+    setHub(false);
+    if (dot) return;
+    if (isHome && !temp) home.current = { path: route, model, draft, uploads };
+    const previous = data.chats.find(
+      (c) => c.assistant === "Dot" && !c.archived,
+    );
+    go(previous ? "chat/" + previous.id : "assistant/Dot", 0, !!home.current);
+    setDraft(dotDraft.current);
+  }
+  function returnHome(choice?: number) {
+    dotDraft.current = draft;
+    const saved = home.current;
+    home.current = null;
+    if (!saved) return go("new", choice ?? 0);
+    const chat = data.chats.find(
+      (c) => saved.path === "chat/" + c.id && !c.archived,
+    );
+    go(
+      saved.path.startsWith("chat/") && !chat ? "new" : saved.path,
+      choice ?? saved.model,
+    );
+    if (choice !== undefined && chat) changeChat(chat.id, { model: choice });
+    setDraft(saved.draft);
+    setUploads(saved.uploads);
+  }
+  function pinShortcut(name: string) {
+    const next = pinTool === name ? "" : name;
+    setPinTool(next);
+    localStorage.setItem("raina.shortcut", next);
+    toast(next ? name + " pinned" : "Shortcut unpinned");
+  }
+
+  function toast(text: string) {
+    setNotice(text);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setNotice(""), 3300);
+  }
+  function patch(d: Partial<Data>) {
+    setData((prev) => ({ ...prev, ...d }));
+  }
+  function prefs(s: Partial<Settings>) {
+    setData((prev) => ({ ...prev, settings: { ...prev.settings, ...s } }));
+  }
+  function changeChat(cid: string, update: Partial<Chat>) {
+    if (temp?.id === cid) {
+      setTemp((t) => (t ? { ...t, ...update } : null));
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      chats: prev.chats.map((c) => (c.id === cid ? { ...c, ...update } : c)),
+    }));
+  }
+  function stop() {
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    controller.current?.abort();
+    controller.current = null;
+    setBusy("");
+    setPartial("");
+  }
+  const resetNav = useCallback((preserve = false) => {
+    stop();
+    setHub(false);
+    setPop(null);
+    setModal(null);
+    setDrawer(false);
+    setEditing("");
+    setQuery("");
+    setDraft("");
+    setVoice(false);
+    setCanvas(false);
+    setCanvasText("");
+    setTemp(null);
+    purgeTemp();
+    setUploads((prev) => {
+      if (!preserve) prev.forEach((f) => forget(f.id));
+      return [];
+    });
+  }, []);
+  function go(path = "new", selected = 0, preserve = false) {
+    if (!preserve && home.current) {
+      home.current.uploads.forEach((f) => forget(f.id));
+      home.current = null;
+    }
+    resetNav(preserve);
+    setModel(selected);
+    setRoute(path);
+    if (path === "temp")
+      setTemp({
+        id: uid(),
+        title: "Temporary chat",
+        updated: Date.now(),
+        messages: [],
+        model: selected,
+      });
+    if (location.hash !== "#" + path) history.pushState(null, "", "#" + path);
+  }
+  function openChat(c: Chat) {
+    go("chat/" + c.id, c.model);
+  }
+  function selectModel(index: number) {
+    setHub(false);
+    setPop(null);
+    setModal(null);
+    setDrawer(false);
+    if (!isHome) {
+      go("new", index);
+      return;
+    }
+    if (
+      index === 1 &&
+      data.tools.some((t) =>
+        ["Image", "Illustrate", "Research", "Web", "Browser"].includes(t),
+      )
+    ) {
+      patch({
+        tools: data.tools.filter(
+          (t) =>
+            !["Image", "Illustrate", "Research", "Web", "Browser"].includes(t),
+        ),
+      });
+    }
+    setModel(index);
+    if (current) changeChat(current.id, { model: index });
+  }
+  function show(name: string, id?: string, text?: string) {
+    setPop(null);
+    setModal({ name, id, text });
+  }
+  function settingsOpen(section = "General") {
+    setTab(section);
+    show("Settings");
+    setDrawer(false);
+  }
+  function toggle(name: string, e: React.MouseEvent, id?: string) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPop((prev) =>
+      prev?.name === name && prev.id === id ? null : { name, rect, id },
+    );
+  }
+  function tool(name: string) {
+    setData((prev) => ({
+      ...prev,
+      tools: prev.tools.includes(name)
+        ? prev.tools.filter((t) => t !== name)
+        : [...prev.tools, name],
+    }));
+  }
+  function focusSearch() {
+    setHub(false);
+    setDrawer(innerWidth < 1024);
+    setCollapsed(false);
+    window.setTimeout(() => search.current?.focus(), 100);
+  }
+  function fill(text: string) {
+    setDraft(text);
+    requestAnimationFrame(() => input.current?.focus());
+  }
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copied to clipboard");
+    } catch {
+      show("Copy text", undefined, text);
+    }
+  }
+  function archive(c: Chat) {
+    changeChat(c.id, { archived: !c.archived });
+    setPop(null);
+    if (c.id === current?.id) go();
+    toast(c.archived ? "Chat restored" : "Archived · Restore in Data Controls");
+  }
+  function remove(cid?: string) {
+    const removeAll = !cid;
+    data.chats
+      .filter((c) => removeAll || c.id === cid)
+      .forEach((c) =>
+        c.messages.forEach((m) => m.files?.forEach((f) => forget(f.id))),
+      );
+    patch({ chats: data.chats.filter((c) => !removeAll && c.id !== cid) });
+    setModal(null);
+    if (removeAll || cid === current?.id) go();
+    toast(removeAll ? "All chats deleted" : "Chat deleted");
+  }
+  useEffect(() => {
+    let db = initial;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) db = JSON.parse(raw);
+      if (db.settings.theme === "Light Blue") {
+        db.settings.theme = "White";
+        db.settings.accent = "#101010";
+      }
+      setPinTool(localStorage.getItem("raina.shortcut") || "");
+      setCollapsed(localStorage.getItem("raina.collapsed") === "true");
+    } catch {
+      toast("Could not load local storage");
+    }
+    setData(db);
+    function sync() {
+      resetNav();
+      const path = location.hash.slice(1),
+        [kind, ref] = path.split("/");
+      let saved = db;
+      try {
+        saved = JSON.parse(localStorage.getItem(key) || "null") || db;
+      } catch {}
+      const chat = saved.chats.find((c) => c.id === ref);
+      const valid =
+        kind === "chat"
+          ? !!chat
+          : kind === "project"
+            ? saved.projects.some((p) => p.id === ref)
+            : [
+                "library",
+                "images",
+                "explore",
+                "sora",
+                "projects",
+                "new",
+              ].includes(kind) ||
+              (kind === "assistant" &&
+                assistants.some((a) => encodeURIComponent(a.name) === ref));
+      setRoute(valid ? path : "new");
+      setModel(
+        chat?.model ??
+          (kind === "new"
+            ? Number(localStorage.getItem("raina.model")) || 0
+            : 0),
+      );
+    }
+    sync();
+    setReady(true);
+    function keys(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        focusSearch();
+      }
+      if (e.key === "Escape") {
+        setPop(null);
+        setDrawer(false);
+        setHub(false);
+      }
+    }
+    addEventListener("keydown", keys);
+    addEventListener("popstate", sync);
+    return () => {
+      removeEventListener("keydown", keys);
+      removeEventListener("popstate", sync);
+      controller.current?.abort();
+    };
+  }, [resetNav]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+      localStorage.setItem("raina.collapsed", String(collapsed));
+      localStorage.setItem("raina.model", String(model));
+    } catch {
+      toast("Storage full or unavailable. Export your data before closing.");
+    }
+  }, [ready, data, collapsed, model]);
+  useEffect(() => {
+    document.documentElement.lang =
+      ({ English: "en", French: "fr", Twi: "tw" } as Record<string, string>)[
+        settings.language
+      ] || "en";
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.style.setProperty(
+      "--accent",
+      settings.theme === "Dark" ? "#f4f4f4" : settings.accent,
+    );
+    document.documentElement.style.setProperty(
+      "--chat-size",
+      settings.font + "px",
+    );
+  }, [settings]);
+  async function attach(files: FileList | File[], source?: string) {
+    for (const f of Array.from(files))
+      try {
+        const a = await saveFile(f, !!temp, source);
+        setUploads((prev) => [...prev, a]);
+      } catch (e) {
+        toast((e as Error).message);
+      }
+  }
+  async function saveImport(files: FileList, source: string) {
+    for (const file of Array.from(files))
+      try {
+        const a = await saveFile(file, false, source);
+        setData((d) => ({
+          ...d,
+          imports: [a, ...d.imports],
+          connections: { ...d.connections, [source]: Date.now() },
+        }));
+        toast("Imported to Library");
+      } catch (e) {
+        toast((e as Error).message);
+      }
+  }
+  async function send(regen?: number) {
+    if (
+      controller.current ||
+      (regen === undefined && !draft.trim() && !uploads.length)
+    )
+      return;
+    if (regen !== undefined)
+      current?.messages
+        .slice(regen)
+        .forEach((m) => m.files?.forEach((f) => forget(f.id)));
+    const abort = new AbortController();
+    controller.current = abort;
+    const text = draft.trim(),
+      cid = current?.id || uid();
+    const messages: Message[] =
+      regen === undefined
+        ? [
+            ...(current?.messages || []),
+            { id: uid(), role: "user", text, files: uploads },
+          ]
+        : current!.messages.slice(0, regen);
+    const chat: Chat = {
+      ...current,
+      id: cid,
+      title:
+        current?.title || text.slice(0, 72) || uploads[0]?.name || "New chat",
+      messages,
+      updated: Date.now(),
+      assistant,
+      project: project?.id,
+      model,
+    };
+    if (temp) setTemp(chat);
+    else {
+      setData((prev) => ({
+        ...prev,
+        chats: [chat, ...prev.chats.filter((c) => c.id !== cid)],
+        projects: prev.projects.map((p) =>
+          p.id === chat.project ? { ...p, updated: chat.updated } : p,
+        ),
+        usage: [
+          ...prev.usage.filter((t) => t > Date.now() - 604800000),
+          Date.now(),
+        ],
+        uses: assistant
+          ? { ...prev.uses, [assistant]: (prev.uses[assistant] || 0) + 1 }
+          : prev.uses,
+      }));
+      if (!current) {
+        setRoute("chat/" + cid);
+        history.pushState(null, "", "#chat/" + cid);
+      }
+    }
+    if (regen === undefined) {
+      setDraft("");
+      setUploads([]);
+    }
+    setBusy(cid);
+    setPartial("");
+    setPop(null);
+    let response = "",
+      assets: Attachment[] = [];
+    try {
+      const last = messages.at(-1)!;
+      if (
+        model === 2 ||
+        data.tools.some((t) => ["Image", "Illustrate"].includes(t))
+      ) {
+        const photo = last.files?.find((f) => f.mime.startsWith("image/"));
+        const file = await artwork(
+          last.text,
+          photo ? await getFile(photo.id) : undefined,
+        );
+        if (abort.signal.aborted) return;
+        assets = [await saveFile(file, !!temp)];
+        response = photo
+          ? "Your photo is ready with the new treatment."
+          : "Here’s a blue abstract cover based on your prompt.";
+      } else
+        response = await reply(
+          {
+            messages,
+            model,
+            settings,
+            assistant,
+            instructions: project?.instructions || "",
+            files: [
+              ...(project?.files || []),
+              ...(settings.memory ? messages : [last]).flatMap(
+                (m) => m.files || [],
+              ),
+            ],
+            tools: data.tools,
+          },
+          abort.signal,
+        );
+      await new Promise((r) => setTimeout(r, 390));
+      let shown = "";
+      const parts = response.match(/\S+\s*|\s+/g) || [];
+      for (
+        let i = 0;
+        i < parts.length;
+        i += Math.max(1, Math.ceil(parts.length / 420))
+      ) {
+        if (abort.signal.aborted) return;
+        shown += parts
+          .slice(i, i + Math.max(1, Math.ceil(parts.length / 420)))
+          .join("");
+        setPartial(shown);
+        await new Promise((r) => setTimeout(r, 24));
+      }
+      if (abort.signal.aborted) return;
+      changeChat(cid, {
+        messages: [
+          ...messages,
+          { id: uid(), role: "assistant", text: response, files: assets },
+        ],
+      });
+      if (data.tools.includes("Canvas")) {
+        setCanvasText(response);
+        setCanvas(true);
+      }
+      if (voice && "speechSynthesis" in window)
+        speechSynthesis.speak(new SpeechSynthesisUtterance(response));
+    } catch (e) {
+      if (!abort.signal.aborted) toast((e as Error).message);
+    } finally {
+      if (abort.signal.aborted) assets.forEach((f) => forget(f.id));
+      if (controller.current === abort) {
+        controller.current = null;
+        setBusy("");
+        setPartial("");
+      }
+    }
+  }
+  function share(c?: Chat, text?: string) {
+    show(
+      "Share",
+      c?.id,
+      text ||
+        c?.messages
+          .map(
+            (m) =>
+              (m.role === "user" ? "You" : models[c.model].name) +
+              "\n" +
+              m.text,
+          )
+          .join("\n\n") ||
+        "Try Raina - Your AI Assistant",
+    );
+  }
+  async function exportData() {
+    const { zipSync, strToU8 } = await import("fflate");
+    const entries: Record<string, Uint8Array> = {
+      "raina-data.json": strToU8(JSON.stringify(data, null, 2)),
+      "opk.json": strToU8(localStorage.getItem("opk.v1") || "[]"),
+    };
+    const files = [
+      ...data.imports,
+      ...data.projects.flatMap((p) => p.files),
+      ...data.chats.flatMap((c) => c.messages.flatMap((m) => m.files || [])),
+    ];
+    for (const f of files) {
+      const blob = await getFile(f.id);
+      if (blob)
+        entries[
+          "files/" + f.id + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_")
+        ] = new Uint8Array(await blob.arrayBuffer());
+    }
+    download(
+      new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], {
+        type: "application/zip",
+      }),
+      "raina-export.zip",
+    );
+  }
+  return {
+    data,
+    patch,
+    ready,
+    settings,
+    prefs,
+    route,
+    page,
+    id,
+    go,
+    isHome,
+    hub,
+    setHub,
+    dot,
+    openDot,
+    returnHome,
+    voiceButton,
+    pinTool,
+    pinShortcut,
+    model,
+    selectModel,
+    current,
+    assistant,
+    project,
+    openChat,
+    changeChat,
+    archive,
+    remove,
+    temp,
+    collapsed,
+    setCollapsed,
+    drawer,
+    setDrawer,
+    query,
+    setQuery,
+    search,
+    focusSearch,
+    pop,
+    setPop,
+    toggle,
+    modal,
+    setModal,
+    tab,
+    setTab,
+    show,
+    settingsOpen,
+    draft,
+    setDraft,
+    fill,
+    input,
+    uploads,
+    setUploads,
+    attach,
+    saveImport,
+    tool,
+    busy,
+    partial,
+    send,
+    stop,
+    notice,
+    toast,
+    editing,
+    setEditing,
+    copy,
+    share,
+    exportData,
+    voice,
+    setVoice,
+    canvas,
+    setCanvas,
+    canvasText,
+    setCanvasText,
+  };
+}
+export type Workspace = ReturnType<typeof useWorkspace>;
+export const Context = createContext<Workspace | null>(null);
+export const useRaina = () => useContext(Context)!;

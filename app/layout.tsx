@@ -1,0 +1,19 @@
+import "@fontsource-variable/inter/index.css";
+import "./globals.css";
+export const metadata = {
+  title: "Raina - Your AI Assistant",
+  description: "Write, learn, plan and build with Raina.",
+};
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body>{children}</body>
+    </html>
+  );
+}

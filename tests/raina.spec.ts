@@ -1,0 +1,123 @@
+import { test, expect, Page } from "@playwright/test";
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Alex!" }),
+  ).toBeVisible();
+  await page.waitForFunction(() =>
+    document.documentElement.hasAttribute("data-theme"),
+  );
+});
+test("send, persist, rename, pin, search, archive and delete a chat", async ({
+  page,
+}) => {
+  await page
+    .getByLabel("Message", { exact: true })
+    .fill("Help me plan a business");
+  await button(page, "Send message").click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("table")).toBeVisible();
+  await button(page, "Options for Help me plan a business").click();
+  await button(page, "Rename").click();
+  const title = page.getByLabel("Chat title");
+  await title.fill("Launch checklist");
+  await title.press("Enter");
+  const menu = button(page, "Options for Launch checklist");
+  await menu.click();
+  await button(page, "Pin").click();
+  await expect(button(page, "Pinned")).toBeVisible();
+  await page.getByRole("searchbox").fill("checklist");
+  await expect(button(page, "Build a portfolio website")).toHaveCount(0);
+  await menu.click();
+  await button(page, "Archive").click();
+  await expect(menu).toHaveCount(0);
+  await button(page, "Settings").click();
+  await button(page, "Data Controls").click();
+  await button(page, "Restore").click();
+  await button(page, "Close").click();
+  await menu.click();
+  await button(page, "Delete").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await expect(menu).toHaveCount(0);
+});
+test("tools and file chips", async ({ page }) => {
+  await button(page, "Tools").click();
+  await page.getByRole("switch", { name: "Canvas" }).click();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(button(page, "Canvas")).toBeVisible();
+  await button(page, "Attach").click();
+  const event = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: /Upload from Computer/ }).click();
+  await (
+    await event
+  ).setFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hello"),
+  });
+  await button(page, "notes.txt").click();
+  await expect(button(page, "Send message")).toHaveCount(0);
+});
+test("temporary chat does not persist", async ({ page }) => {
+  await button(page, "Temporary Chat").click();
+  await page
+    .getByLabel("Message", { exact: true })
+    .fill("Hello from a temporary chat");
+  await button(page, "Send message").click();
+  await expect(button(page, "Copy response")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Hello from a temporary chat")).toHaveCount(0);
+});
+test("OPK keeps the current conversation and draft", async ({ page }) => {
+  await button(page, "Build a portfolio website").click();
+  const draft = page.getByRole("textbox", { name: "Message" });
+  await draft.fill("Show me the JavaScript");
+  await button(page, "Select model, Raina").click();
+  await button(page, "OPK Developer").click();
+  await expect(button(page, "Select model, OPK Developer")).toBeVisible();
+  await expect(draft).toHaveValue("Show me the JavaScript");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await button(page, "Send message").click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+});
+test("mobile model sheet applies selection after Done", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "Select model, Raina").click();
+  await button(page, "OPK Developer").click();
+  await button(page, "Done").click();
+  await expect(button(page, "Select model, OPK Developer")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
+});
+for (const [width, height] of [
+  [390, 844],
+  [360, 800],
+  [820, 900],
+  [1280, 810],
+]) {
+  test("responsive " + width + "x" + height, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await expect(button(page, "Attach")).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    if (width < 768) {
+      await button(page, "Toggle sidebar").click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "More", exact: true })
+        .click();
+      await button(page, "Space").click();
+      await expect(
+        page.getByRole("heading", { name: "Library", level: 1 }),
+      ).toBeVisible();
+    }
+  });
+}
