@@ -5,10 +5,10 @@
     --body: #161616;
     --sub: #717171;
     --dim: #929292;
-    --side: #fafafa;
+    --side: #eceef0;
     --paper: #fff;
     --soft: #f1f1f1;
-    --active: #ededed;
+    --active: #dfe3e7;
     --accent: #0466c8;
     --border: #e8e8e8;
     --chat-size: 15px;
@@ -819,3 +819,13 @@
 .world small {
   display: block;
 }
+.entry {position:relative; padding-top:0; transition:padding-top 210ms cubic-bezier(.2,.8,.2,1)}
+.entry textarea {position:absolute; bottom:0;left:44px; width:calc(100% - 136px);max-height:44px;transition:bottom 210ms ease,left 210ms ease,width 210ms ease}
+.entry:not(.active-entry) .model-control {display:none}
+.entry.active-entry {padding-top:var(--entry-height,44px)}
+.entry.active-entry textarea {bottom:44px;left:0;width:100%;max-height:min(200px,25dvh);margin:0}
+@media(min-width:768px){.entry:not(.active-entry) textarea{left:145px;width:calc(100% - 245px);margin:0}}
+.effort-range {appearance:none;margin:0;padding:0}
+.effort-range::-webkit-slider-thumb {appearance:none;width:48px;height:48px}
+.effort-range::-moz-range-thumb {width:48px;height:48px;border:none}
+@media(prefers-reduced-motion:reduce){.entry,.entry textarea{transition:none}}

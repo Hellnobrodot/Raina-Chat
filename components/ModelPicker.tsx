@@ -43,7 +43,13 @@ const levels = ["Instant", "Light", "Medium", "High", "Ultra"];
 export default function ModelPicker() {
   const r = useRaina(),
     [show, set] = useState(false),
-    level = r.settings.effort;
+    [drag, setDrag] = useState<number | null>(null),
+    position = drag ?? r.settings.effort,
+    level = Math.round(position);
+  function finish(value: number) {
+    setDrag(null);
+    r.prefs({ effort: Math.round(value) });
+  }
   const name = ["6.3 Raina", "6.3 OPK"][r.model] || models[r.model].name;
   return (
     <div className="min-w-0 text-sm">
@@ -109,33 +115,39 @@ export default function ModelPicker() {
               </div>
               <div className="p-3 rounded-full shadow-xl bg-[var(--paper)]">
                 <div className="relative h-12 rounded-full">
-                  <motion.div
-                    initial={false}
-                    animate={{
+                  <div className="absolute inset-x-[20px] inset-y-0 flex items-center justify-between">
+                    {levels.map((l) => (
+                      <span
+                        key={l}
+                        className="size-2 rounded-full bg-neutral-300"
+                      />
+                    ))}
+                  </div>
+                  <div
+                    aria-hidden
+                    className="absolute inset-y-0 left-0 rounded-full bg-[#0466C8]"
+                    style={{
                       width:
                         "calc(" +
-                        level * 25 +
+                        position * 25 +
                         "% + " +
-                        (44 - level * 11) +
+                        (48 - position * 12) +
                         "px)",
+                      transition:
+                        drag === null ? "width 120ms ease-out" : "none",
                     }}
-                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                    className="absolute inset-y-0 rounded-full bg-[#0466C8]"
                   >
                     <div className="absolute right-1 top-1 size-10 rounded-full bg-white shadow" />
-                  </motion.div>
-                  <div className="absolute inset-x-[18px] inset-y-0 flex items-center justify-between">
+                  </div>
+                  <div className="absolute inset-x-[20px] inset-y-0 flex justify-between items-center">
                     {levels.map((l, i) => (
                       <span
                         key={l}
-                        className={
-                          "size-2 rounded-full " +
-                          (i < level
-                            ? "bg-white/45"
-                            : i === level
-                              ? "opacity-0"
-                              : "bg-neutral-300")
-                        }
+                        className="size-2 rounded-full"
+                        style={{
+                          background:
+                            i < position - 0.5 ? "#ffffff66" : "transparent",
+                        }}
                       />
                     ))}
                   </div>
@@ -143,12 +155,33 @@ export default function ModelPicker() {
                     type="range"
                     min={0}
                     max={4}
-                    step={1}
-                    value={level}
+                    step={0.01}
+                    value={position}
                     aria-label="Effort"
                     aria-valuetext={levels[level]}
-                    onChange={(e) => r.prefs({ effort: +e.target.value })}
-                    className="absolute inset-0 size-full opacity-0 cursor-pointer touch-none"
+                    onChange={(e) => setDrag(+e.target.value)}
+                    onPointerDown={(e) =>
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                    }
+                    onPointerUp={(e) => finish(+e.currentTarget.value)}
+                    onPointerCancel={() => setDrag(null)}
+                    onKeyDown={(e) => {
+                      const next: Record<string, number> = {
+                        End: 4,
+                        Home: 0,
+                        ArrowRight: level + 1,
+                        ArrowUp: level + 1,
+                        ArrowDown: level - 1,
+                        ArrowLeft: level - 1,
+                        PageUp: level + 1,
+                        PageDown: level - 1,
+                      };
+                      if (Object.hasOwn(next, e.key)) {
+                        e.preventDefault();
+                        finish(Math.min(4, Math.max(0, next[e.key])));
+                      }
+                    }}
+                    className="effort-range absolute inset-0 size-full opacity-0 cursor-pointer touch-none"
                   />
                 </div>
               </div>

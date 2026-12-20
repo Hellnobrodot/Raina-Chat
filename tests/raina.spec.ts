@@ -81,6 +81,7 @@ test("OPK keeps the current conversation and draft", async ({ page }) => {
   await button(page, "Build a portfolio website").click();
   const draft = page.getByRole("textbox", { name: "Message" });
   await draft.fill("Show me the JavaScript");
+  await page.getByLabel("Message", { exact: true }).click();
   await button(page, "Select model, Raina").click();
   await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
@@ -93,6 +94,7 @@ test("OPK keeps the current conversation and draft", async ({ page }) => {
 });
 test("mobile model sheet applies selection after Done", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Message", { exact: true }).click();
   await button(page, "Select model, Raina").click();
   await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
@@ -114,10 +116,11 @@ for (const [width, height] of [
     ).toBeLessThanOrEqual(width);
     if (width < 768) {
       await button(page, "Toggle sidebar").click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "More", exact: true })
-        .click();
+      await expect(button(page, "More")).toHaveCount(0);
+      await expect(button(page, "Install app").first()).toBeVisible();
+      await button(page, "Close sidebar").click();
+      await button(page, "More options").click();
+      await button(page, "Shortcuts").click();
       await button(page, "Space").click();
       await expect(
         page.getByRole("heading", { name: "Library", level: 1 }),
@@ -195,6 +198,7 @@ test("mobile attachments, provider search and royal blue send", async ({
 });
 test("OPK effort stays by the composer and persists", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByLabel("Message", { exact: true }).click();
   await button(page, "Select model, Raina").click();
   await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
@@ -205,6 +209,7 @@ test("OPK effort stays by the composer and persists", async ({ page }) => {
   await expect(range).toHaveAttribute("aria-valuetext", "Ultra");
   expect((await range.boundingBox())!.y).toBeGreaterThan(400);
   await page.reload();
+  await page.getByLabel("Message", { exact: true }).click();
   await button(page, "Select model, OPK Developer").click();
   await expect(range).toHaveValue("4");
 });
@@ -226,6 +231,12 @@ test("plan switching and other worlds", async ({ page }) => {
   await button(page, "Toggle sidebar").click();
   await button(page, "Settings").click();
   await button(page, "Upgrade to Raina Pro").click();
+  expect(
+    await page
+      .locator("[data-swipe]")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().right),
+  ).toBeLessThanOrEqual(390);
   await button(page, "Enterprise").click();
   await expect(page.getByText("Raina Enterprise")).toBeVisible();
   await button(page, "Close").click();

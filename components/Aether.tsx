@@ -8,8 +8,7 @@ import * as fx from "@/lib/worlds/fxi";
 import * as car from "@/lib/worlds/car";
 import * as house from "@/lib/worlds/house";
 import { Forex, Journal } from "./Forex";
-const worlds = ["FXI", "Car", "House", "Journal"],
-  pictures = ["chart-increasing", "automobile", "house", "notebook"];
+const worlds = ["FXI", "Car", "House", "Journal"];
 export default function Aether() {
   const [i, set] = useState(-1),
     r = useRaina(),
@@ -64,28 +63,19 @@ export default function Aether() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: j * 0.055, type: "spring" }}
                   onClick={() => set(j)}
-                  className="glass text-left overflow-hidden"
-                  style={{
-                    borderRadius: [
-                      "24px 50px 24px 24px",
-                      "54px 24px 24px 24px",
-                      "24px 24px 48px 24px",
-                      "24px 24px 24px 52px",
-                    ][j],
-                    boxShadow:
-                      "0 10px 30px " +
-                      ["#0466C81c", "#ff863318", "#00a67818", "#99663214"][j],
-                  }}
+                  className="relative isolate overflow-hidden rounded-[20px] aspect-[1.32] min-h-28 flex flex-col items-start justify-end text-white text-left p-3! shadow-sm"
                 >
-                  <motion.img
+                  <img
+                    className="absolute inset-0 -z-20 size-full object-cover"
                     alt=""
-                    className="mx-auto w-[76%] max-w-36 drop-shadow-lg my-3"
-                    src={"/art/" + pictures[j] + ".svg"}
-                    animate={reduce ? {} : { y: [0, -5, 0] }}
-                    transition={{ duration: 4 + j, repeat: Infinity }}
+                    src={"/scenes/world" + j + ".webp"}
+                  />
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/25 to-transparent"
                   />
                   <b>{n}</b>
-                  <small>
+                  <small className="text-white! font-normal text-xs">
                     {
                       [
                         "Forex intelligence",

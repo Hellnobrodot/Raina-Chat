@@ -15,10 +15,9 @@ function HouseIcon({
   weight?: string;
 }) {
   return (
-    <House size={size} color={color} className={className} strokeWidth={2.25} />
+    <House size={size} color={color} className={className} strokeWidth={1.85} />
   );
 }
-import { CirclesFourIcon } from "@phosphor-icons/react/CirclesFour";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/ChatCircleDots";
 import { NoteIcon } from "@phosphor-icons/react/Note";
 import { FolderSimpleIcon } from "@phosphor-icons/react/FolderSimple";
@@ -39,7 +38,6 @@ export const spring = {
 export const tabs = [
   { name: "Home", icon: HouseIcon },
   { name: "AETHER", icon: ChatCircleDotsIcon },
-  { name: "More", icon: CirclesFourIcon },
 ];
 export const shortcuts = [
   { name: "Space", icon: NoteIcon, color: "#e9a000", path: "library" },
@@ -127,10 +125,10 @@ export function BottomNav() {
             />
           )}
           <I
-            size={26}
+            size={23}
             className="relative"
             color={index === i ? "#0466C8" : "#797979"}
-            weight={index === i ? "fill" : "bold"}
+            weight={index === i ? "fill" : "regular"}
           />
         </motion.button>
       ))}

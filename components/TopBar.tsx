@@ -102,6 +102,14 @@ export default function TopBar() {
       </div>
       {r.pop?.name === "more" && (
         <Popup right>
+          <button
+            onClick={() => {
+              r.setPop(null);
+              r.setHub(true);
+            }}
+          >
+            Shortcuts
+          </button>
           <button onClick={() => r.go("new", r.model)}>
             <SquarePen />
             New chat

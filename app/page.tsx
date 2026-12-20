@@ -133,7 +133,7 @@ function Screen() {
       onPointerDownCapture={(e) => {
         suppress.current = 0;
         gesture.current = (e.target as Element).closest(
-          "pre,textarea,input,select,table,.tabs,.popup,dialog,[contenteditable=true]",
+          "pre,[data-swipe],textarea,input,select,table,.tabs,.popup,dialog,[contenteditable=true]",
         )
           ? "ignore"
           : "";

@@ -44,6 +44,10 @@ export default function Composer() {
     if (el) {
       el.style.height = "0px";
       el.style.height = Math.min(200, el.scrollHeight) + "px";
+      el.parentElement?.style.setProperty(
+        "--entry-height",
+        Math.min(200, window.innerHeight * 0.25, el.scrollHeight) + "px",
+      );
     }
   }, [draft, input, r.route]);
   useEffect(
@@ -87,6 +91,24 @@ export default function Composer() {
       r.toast("Unable to start dictation");
     }
   }
+  const [open, expand] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function outside(e: Event) {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[role="dialog"][aria-label="Select model"]')
+      )
+        return;
+      if (!box.current?.contains(e.target as Node)) expand(false);
+    }
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+    };
+  }, []);
   const options = [
     ["Camera", Camera, camera],
     ["Photos", Picture, photo],
@@ -158,9 +180,10 @@ export default function Composer() {
               Your search text will be sent to Wikipedia.
             </small>
           )}
-        <div>
-          {" "}
+        <div ref={box} className={open ? "entry active-entry" : "entry"}>
           <textarea
+            onFocus={() => expand(true)}
+            onClick={() => expand(true)}
             className="w-full min-w-0 block resize-none outline-none! text-[16px] leading-6 min-h-11 max-h-[min(200px,25dvh)] px-1 md:px-2 py-2.5 placeholder:text-left md:placeholder:text-left placeholder:text-[var(--dim)] md:mb-3"
             ref={input}
             rows={1}
@@ -199,7 +222,9 @@ export default function Composer() {
               data-pop
               onClick={(e) => r.toggle("attach", e)}
             />
-            <ModelPicker />
+            <div className="model-control min-w-0">
+              <ModelPicker />
+            </div>
             <button
               aria-label="Tools"
               className="hidden md:flex items-center gap-2 rounded-full px-3 h-9 hover:bg-[var(--soft)] text-sm font-medium"

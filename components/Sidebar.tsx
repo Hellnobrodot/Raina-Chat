@@ -1,3 +1,4 @@
+import { InstallButton } from "./Install";
 import { useRaina } from "@/lib/store";
 import { Logo, Icon, Popup, Rename } from "./UI";
 import {
@@ -174,7 +175,7 @@ function HistoryList({ mobile = false }: { mobile?: boolean }) {
                         }}
                         onClick={() => r.openChat(c)}
                         title={c.title}
-                        className="flex w-full min-w-0 items-center text-left gap-2 h-[51px] text-[17px] md:text-[13.5px] px-2 pe-9 md:h-10 md:pe-2 md:group-hover:pe-9 tracking-[-.015em]"
+                        className="flex w-full min-w-0 items-center text-left gap-2 h-[46px] text-[15px] md:text-[13.5px] px-2 pe-9 md:h-10 md:pe-2 md:group-hover:pe-9 tracking-[-.015em]"
                       >
                         {c.archived && <Archive size={15} />}
                         <span className="truncate">{c.title}</span>
@@ -212,7 +213,8 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
   return (
     <>
       {mobile && !searching ? (
-        <div className="flex justify-end pt-[max(32px,env(safe-area-inset-top))] pe-1">
+        <div className="flex justify-between pt-[max(16px,env(safe-area-inset-top))] pe-1">
+          <InstallButton />
           <Icon
             label="Close sidebar"
             icon={X}
@@ -272,16 +274,17 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
           <nav className="mb-5">
             {tabs.map(({ name, icon: I }, i) => (
               <button
-                className="flex items-center gap-4 px-2 w-full h-[60px] font-medium text-[25px] tracking-tight"
+                className="flex items-center gap-4 px-2 w-full h-[54px] font-normal text-[22px] tracking-tight"
                 key={name}
                 onClick={() => navigate(i)}
               >
-                <I size={29} weight="bold" />
+                <I size={24} weight="regular" />
                 {name}
               </button>
             ))}
           </nav>
         )}
+        {!mobile && <InstallButton />}
         <HistoryList mobile={mobile} />
       </div>
       {mobile ? (
@@ -455,7 +458,7 @@ export default function Sidebar({
             aria-modal="true"
             style={{ x, opacity }}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 md:bg-[var(--paper)] bg-[rgba(128,128,128,0.045)]"
+            className="relative flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 bg-[var(--side)]"
           >
             <HistoryPanel mobile />
           </motion.aside>
