@@ -46,10 +46,10 @@ export const shortcuts = [
   {
     name: "Projects",
     icon: FolderSimpleIcon,
-    color: "#039ada",
+    color: "#1545f5",
     path: "projects",
   },
-  { name: "Images", icon: ImagesIcon, color: "#0088cc", path: "images" },
+  { name: "Images", icon: ImagesIcon, color: "#1545f5", path: "images" },
   { name: "Sora", icon: VideoCameraIcon, color: "#7b51cc", path: "sora" },
   {
     name: "OPK Developer",
@@ -129,7 +129,7 @@ export function BottomNav() {
           <I
             size={26}
             className="relative"
-            color={index === i ? "#00a4ec" : "#797979"}
+            color={index === i ? "#1545f5" : "#797979"}
             weight={index === i ? "fill" : "bold"}
           />
         </motion.button>

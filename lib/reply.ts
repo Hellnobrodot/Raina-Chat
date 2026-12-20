@@ -28,6 +28,9 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: models[model].name,
+        effort: ["Instant", "Light", "Medium", "High", "Ultra"][
+          settings.effort
+        ],
         assistant,
         tools,
         language: settings.language,

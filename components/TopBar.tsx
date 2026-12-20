@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { useRaina } from "@/lib/store";
 import { Icon, Popup } from "./UI";
-import ModelPicker from "./ModelPicker";
 import { ChatOptions } from "./Sidebar";
 export function MenuButton() {
   const r = useRaina();
@@ -69,7 +68,7 @@ export default function TopBar() {
         {r.dot ? (
           <b className="text-lg">Dot</b>
         ) : r.isHome ? (
-          <ModelPicker />
+          <span className="hidden md:block font-semibold text-lg">Raina</span>
         ) : (
           <h2 className="truncate">{title}</h2>
         )}

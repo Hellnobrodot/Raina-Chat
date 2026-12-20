@@ -18,6 +18,7 @@ test("send, persist, rename, pin, search, archive and delete a chat", async ({
     .fill("Help me plan a business");
   await button(page, "Send message").click();
   await expect(page.getByRole("table")).toBeVisible();
+  await expect(button(page, "Copy response")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("table")).toBeVisible();
   await button(page, "Options for Help me plan a business").click();
@@ -55,7 +56,7 @@ test("tools and file chips", async ({ page }) => {
   await expect(button(page, "Canvas")).toBeVisible();
   await button(page, "Attach").click();
   const event = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: /Upload from Computer/ }).click();
+  await page.getByRole("button", { name: /Files/ }).click();
   await (
     await event
   ).setFiles({
@@ -161,4 +162,40 @@ test("drawer tracks touch, ignores vertical scroll and preserves a draft", async
   await touch("touchEnd");
   await expect(panel).toHaveCount(0);
   await expect(draft).toHaveValue("Keep this draft");
+});
+test("mobile attachments, provider search and royal blue send", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Message", { exact: true }).fill("Test");
+  await expect(button(page, "Send message").locator("span")).toHaveCSS(
+    "background-color",
+    "rgb(21, 69, 245)",
+  );
+  await button(page, "Attach").click();
+  for (const label of ["Camera", "Photos", "Files", "Plugins"])
+    await expect(
+      page
+        .getByRole("dialog")
+        .getByRole("button", { name: label, exact: true }),
+    ).toBeVisible();
+  await button(page, "Plugins").click();
+  await page.getByPlaceholder("Search plugins").fill("Gmail");
+  await expect(page.getByText("Gmail", { exact: true })).toBeVisible();
+  await expect(page.locator("img[src*=gmail]")).toHaveJSProperty(
+    "complete",
+    true,
+  );
+});
+test("OPK effort stays by the composer and persists", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await button(page, "Select model, Raina").click();
+  await button(page, "OPK Developer").click();
+  await button(page, "Done").click();
+  const range = page.getByRole("slider", { name: "Effort" });
+  await range.press("End");
+  await expect(range).toHaveAttribute("aria-valuetext", "Ultra");
+  expect((await range.boundingBox())!.y).toBeGreaterThan(400);
+  await page.reload();
+  await expect(range).toHaveValue("4");
 });

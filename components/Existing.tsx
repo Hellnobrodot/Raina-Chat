@@ -1,3 +1,4 @@
+import { ArchArt } from "./Mark";
 import {
   SlidersHorizontal,
   UserRound,
@@ -59,7 +60,7 @@ export function Existing() {
           <div className="line">
             Accent color
             <div className="flex gap-2">
-              {["#101010", "#2553cc", "#167155", "#9a4121"].map((c) => (
+              {["#1545f5", "#003cff", "#203cb3", "#142c98"].map((c) => (
                 <button
                   className="swatch"
                   key={c}
@@ -178,10 +179,13 @@ export function Existing() {
       {tab === "Plugins" && <Plugins />}
       {tab === "Plan" && (
         <div className="stack">
-          <div className="plan stack">
-            <Crown />
-            <h2>Raina Plus</h2>
-            <small>Current plan · Local workspace</small>
+          <div className="stack">
+            <div className="relative overflow-hidden bg-[#1545f5] rounded-[32px] text-white p-6 min-h-40">
+              <Crown />
+              <h2 className="mt-4 text-xl!">Raina Plus</h2>
+              <span className="text-sm">Current plan</span>
+              <ArchArt />
+            </div>
             <button className="primary" onClick={() => r.show("Raina Pro")}>
               Upgrade to Raina Pro
             </button>

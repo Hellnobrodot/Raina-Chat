@@ -231,7 +231,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
               />
             </div>
             <button
-              className="flex shrink-0 items-center justify-center bg-[#00a4ec] text-white rounded-full gap-2 h-11 text-[14px] font-medium hover:opacity-85"
+              className="flex shrink-0 items-center justify-center bg-[#1545f5] text-white rounded-full gap-2 h-11 text-[14px] font-medium hover:opacity-85"
               onClick={() => r.go("new", r.model)}
             >
               <SquarePen size={17} />
@@ -267,7 +267,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
           {!mobile && !query && <kbd className="text-xs">⌘ K</kbd>}
         </label>
       )}
-      <div className="flex-1 overflow-y-auto min-h-0 [scrollbar-width:none] pb-3">
+      <div className="flex-1 touch-pan-y overflow-y-auto min-h-0 [scrollbar-width:none] pb-3">
         {mobile && !searching && (
           <nav className="mb-5">
             {tabs.map(({ name, icon: I }, i) => (
@@ -287,7 +287,7 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
       {mobile ? (
         <div className="flex items-center justify-between shrink-0 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
           <button
-            className="flex justify-center items-center h-[52px] px-6 gap-3 bg-[#00a4ec] font-medium rounded-full text-white text-[17px]"
+            className="flex justify-center items-center h-[52px] px-6 gap-3 bg-[#1545f5] font-medium rounded-full text-white text-[17px]"
             onClick={() => r.go("new", r.model)}
           >
             <SquarePen size={23} />
@@ -376,7 +376,7 @@ export default function Sidebar({
             className={
               "flex items-center justify-center size-10 rounded-full " +
               ((r.isHome || r.hub) && index === i
-                ? "bg-[#00a4ec] text-white"
+                ? "bg-[#1545f5] text-white"
                 : "hover:bg-[var(--soft)] text-[var(--sub)]")
             }
             onClick={() => navigate(i)}

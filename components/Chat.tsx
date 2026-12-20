@@ -1,3 +1,4 @@
+import { Mark } from "./Mark";
 import { useRef, useState, useLayoutEffect } from "react";
 import { ArrowUpRight, ArrowDown, Copy, Download, X } from "lucide-react";
 import { useRaina } from "@/lib/store";
@@ -120,6 +121,7 @@ function Welcome() {
       transition={{ duration: 0.22 }}
       className="m-auto text-center w-full max-w-[738px] px-4 md:px-5 py-8 md:pt-16"
     >
+      <Mark />
       <h1 className="text-[29px] md:text-[38px] tracking-[-.045em] font-[580] leading-tight [overflow-wrap:anywhere]">
         {heading}
       </h1>
@@ -133,12 +135,12 @@ function Welcome() {
             whileTap={{ scale: 0.975 }}
             transition={{ type: "spring", stiffness: 390, damping: 28 }}
             className={
-              "group isolate flex md:flex-col items-center md:items-start justify-start gap-2 bg-[var(--paper)] text-left rounded-full md:rounded-[22px] max-md:border border-[var(--border)] px-3 md:px-5 py-3 md:py-5 max-md:shadow-[0_2px_6px_rgba(0,0,0,.025)] hover:shadow-sm relative " +
+              "group isolate flex md:flex-col items-center md:items-start justify-start gap-2 bg-[var(--paper)] text-left rounded-full md:rounded-[26px] max-md:border border-[var(--border)] px-3 md:px-5 py-3 md:py-5 max-md:shadow-[0_2px_6px_rgba(0,0,0,.025)] hover:shadow-sm relative " +
               (i === 3 ? "md:hidden" : "")
             }
           >
             <span className="hidden md:contents">
-              <Surface radius={22} />
+              <Surface radius={i === 1 ? 38 : 26} />
             </span>
             <I
               className="size-5 md:size-[27px] md:mb-5"
@@ -179,7 +181,7 @@ export default function Chat() {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={ref}
-        className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="flex flex-col min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
         onScroll={(e) => {
           const el = e.currentTarget;
           follow.current =

@@ -267,13 +267,14 @@ export function useWorkspace() {
       if (raw) db = JSON.parse(raw);
       if (db.settings.theme === "Light Blue") {
         db.settings.theme = "White";
-        db.settings.accent = "#101010";
+        db.settings.accent = "#1545f5";
       }
       setPinTool(localStorage.getItem("raina.shortcut") || "");
       setCollapsed(localStorage.getItem("raina.collapsed") === "true");
     } catch {
       toast("Could not load local storage");
     }
+    if (db.settings.accent === "#101010") db.settings.accent = "#1545f5";
     setData({ ...db, settings: { ...initial.settings, ...db.settings } });
     function sync() {
       resetNav();
@@ -302,7 +303,7 @@ export function useWorkspace() {
       setRoute(valid ? path : "new");
       setModel(
         chat?.model ??
-          (kind === "new"
+          (kind === "new" || !kind
             ? Number(localStorage.getItem("raina.model")) || 0
             : 0),
       );

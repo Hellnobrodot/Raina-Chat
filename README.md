@@ -63,6 +63,8 @@ Before opening a shared commercial service, replace the default local profile wi
 
 ## Android gestures
 
-Run npm ci and npm run build at the repository root. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.9, or run gradle -p android assembleDebug. Rebuild the web export before each Android build. The app packages out/ and has separate device storage. Android GestureDetector provides scroll and fling events. Swipe right just inside the left edge to reveal chats and swipe left to dismiss. The system edge remains available for Back. Browsers use Motion pan events. The Android wrapper needs additional platform integrations for uploads, downloads and voice. No signing keys are included.
+Run npm ci and npm run build at the repository root. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.9, or run gradle -p android assembleDebug. Rebuild the web export before each Android build. The app packages out/ and has separate device storage. Android GestureDetector provides scroll and fling events. Swipe right just inside the left edge to reveal chats and swipe left to dismiss. The system edge remains available for Back. Browsers use Motion pan events. The Android wrapper needs additional platform integrations for direct camera capture, downloads and voice. No signing keys are included.
 
 Settings includes local privacy preferences. No training service, identity server, passkey registration, remote pairing or multi-account service is configured.
+
+Provider marks are bundled from Iconify Logos (CC0) and vscode-icons (Outlook, CC BY 4.0, https://github.com/vscode-icons/vscode-icons). Trademarks belong to their owners. The 6.3 names are Raina profile labels. The optional assistant API receives the selected effort as Instant, Light, Medium, High or Ultra. Local replies use the same template engine at all levels.

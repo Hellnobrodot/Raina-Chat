@@ -20,6 +20,7 @@ import { Logo } from "@/components/UI";
 function Screen() {
   const r = useRaina(),
     { navigate, index } = useNavigation(),
+    suppress = useRef(0),
     gesture = useRef(""),
     progress = useMotionValue(0),
     direction = useRef(1);
@@ -76,7 +77,13 @@ function Screen() {
     }
     gesture.current = "";
     offset.set(0);
-    const projected = dx + Math.max(-100, Math.min(100, v * 0.14));
+    if (mode === "drawer" || mode === "tabs") {
+      suppress.current = performance.now() + 350;
+    }
+    const projected =
+      Math.abs(dx) > 100
+        ? dx
+        : dx + Math.max(-100, Math.min(100, (v || 0) * 0.14));
     if (mode === "drawer") {
       const open = cancel
         ? r.drawer
@@ -110,7 +117,14 @@ function Screen() {
     <motion.div
       className="fixed inset-x-0 flex overflow-hidden"
       style={{ height: "var(--vh,100dvh)", top: "var(--offset,0px)" }}
+      onClickCapture={(e) => {
+        if (e.detail && performance.now() < suppress.current) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
       onPointerDownCapture={(e) => {
+        suppress.current = 0;
         gesture.current = (e.target as Element).closest(
           "pre,textarea,input,select,table,.tabs,.popup,dialog,[contenteditable=true]",
         )
@@ -176,7 +190,7 @@ function Screen() {
                   {r.isHome ? (
                     <Chat />
                   ) : (
-                    <div className="overflow-y-auto flex-1 min-h-0">
+                    <div className="touch-pan-y overflow-y-auto flex-1 min-h-0">
                       <div className="page" key={r.route}>
                         {r.page === "library" || r.page === "images" ? (
                           <Library />

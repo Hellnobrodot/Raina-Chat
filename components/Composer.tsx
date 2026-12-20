@@ -1,3 +1,6 @@
+import ModelPicker from "./ModelPicker";
+import { motion } from "motion/react";
+import { Plug } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   Plus,
@@ -85,23 +88,11 @@ export default function Composer() {
     }
   }
   const options = [
-    {
-      icon: Monitor,
-      name: "Upload from Computer",
-      desc: "Documents, images and code",
-      ref: file,
-    },
-    {
-      icon: Picture,
-      name: "Upload Photo",
-      desc: "Choose from your photos",
-      ref: photo,
-    },
-    { icon: Camera, name: "Take Photo", desc: "Use your camera", ref: camera },
-    { icon: Cloud, name: "Connect Google Drive", desc: "Import documents" },
-    { icon: Cloud, name: "Connect OneDrive", desc: "Import files" },
-    { icon: FolderGit2, name: "Connect GitHub", desc: "Import source code" },
-  ];
+    ["Camera", Camera, camera],
+    ["Photos", Picture, photo],
+    ["Files", Paperclip, file],
+    ["Plugins", Plug, null],
+  ] as const;
   const placeholder = (
     {
       English: "Ask anything...",
@@ -111,6 +102,7 @@ export default function Composer() {
   )[r.settings.language];
   return (
     <div className="w-full mx-auto max-w-[814px] shrink-0 px-5 md:px-6 pt-2 pb-1.5 md:pb-4">
+      {!r.dot && <ModelPicker />}
       <div
         className="bg-[var(--paper)] rounded-[30px] border border-[var(--border)] px-1.5 py-1.5 md:p-3 shadow-[0_2px_14px_rgba(0,0,0,.055)] md:shadow-[0_4px_24px_rgba(0,0,0,.07)] focus-within:border-neutral-400"
         onDragOver={(e) => e.preventDefault()}
@@ -244,7 +236,7 @@ export default function Composer() {
                 } else listen(true);
               }}
               className={
-                "hidden items-center justify-center size-10 rounded-full bg-[var(--ink)] text-[var(--paper)] hover:opacity-80 " +
+                "hidden items-center justify-center size-10 rounded-full bg-[#1545f5] text-white hover:opacity-80 " +
                 (!r.busy && !draft.trim() && !uploads.length ? "md:flex" : "")
               }
             >
@@ -257,7 +249,7 @@ export default function Composer() {
                 onClick={() => (r.busy ? r.stop() : r.send())}
                 className="flex shrink-0 items-center justify-center size-11 rounded-full"
               >
-                <span className="flex items-center justify-center rounded-full size-9 bg-[var(--ink)] text-[var(--paper)]">
+                <span className="flex items-center justify-center rounded-full size-10 bg-[#1545f5] transition-transform active:scale-90 text-white">
                   {r.busy ? (
                     <Square size={14} fill="currentColor" />
                   ) : (
@@ -289,37 +281,27 @@ export default function Composer() {
         important info.
       </div>
       {pop?.name === "attach" && (
-        <Popup width={280} up>
-          <button
-            className="md:hidden!"
-            data-pop
-            onClick={(e) => r.toggle("tools", e)}
-          >
-            <SlidersHorizontal />
-            Tools
-          </button>
-          {options.map(({ name, desc, icon: I, ref }) => (
-            <button
+        <Popup width={278} up>
+          {options.map(([name, I, ref], i) => (
+            <motion.button
               key={name}
-              className="row"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.035 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-3 px-2 min-h-16 rounded-3xl text-[17px] font-medium hover:bg-[var(--soft)]"
               onClick={() => {
                 r.setPop(null);
                 if (ref) ref.current?.click();
-                else r.show("Import files", name.replace("Connect ", ""));
+                else r.settingsOpen("Plugins");
               }}
             >
-              <I />
-              <span>
-                {name}
-                <small>{desc}</small>
+              <span className="size-12 rounded-full grid place-items-center bg-[var(--soft)]">
+                <I size={23} />
               </span>
-            </button>
+              {name}
+            </motion.button>
           ))}
-          <hr />
-          <button onClick={() => r.settingsOpen("Connectors")}>
-            <Link2 />
-            Connectors
-          </button>
         </Popup>
       )}
       {pop?.name === "tools" && (

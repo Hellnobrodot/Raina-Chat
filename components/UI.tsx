@@ -72,7 +72,8 @@ export function Popup({
 }) {
   const { pop, setPop } = useRaina(),
     ref = useRef<HTMLDivElement>(null);
-  const mobile = typeof window !== "undefined" && innerWidth < 768,
+  const attach = pop?.name === "attach";
+  const mobile = !attach && typeof window !== "undefined" && innerWidth < 768,
     controls = useAnimationControls();
   const suppress = useRef(false);
   const model = pop?.name === "models";
@@ -97,7 +98,10 @@ export function Popup({
       el.style.left =
         Math.max(
           10,
-          Math.min(innerWidth - w - 10, right ? r.right - w : r.left),
+          Math.min(
+            innerWidth - w - 10,
+            right ? r.right - w : r.left - (attach ? 7 : 0),
+          ),
         ) + "px";
       el.style.top =
         Math.max(
@@ -105,7 +109,7 @@ export function Popup({
           Math.min(
             innerHeight - h - 10,
             up || (r.bottom + h + 8 > innerHeight && r.top > h)
-              ? r.top - h - 8
+              ? r.top - h + (attach ? 36 : -8)
               : r.bottom + 8,
           ),
         ) + "px";
@@ -171,7 +175,11 @@ export function Popup({
           (mobile
             ? "inset-x-0 bottom-0 max-h-[94dvh] rounded-t-[38px] px-4 pt-2 pb-[max(24px,env(safe-area-inset-bottom))] touch-pan-x "
             : "rounded-2xl border border-[var(--border)] p-1.5 max-h-[90vh] ") +
-          (model ? "" : "popup")
+          (attach
+            ? "popup-attach rounded-[34px]! p-3! origin-bottom-left"
+            : model
+              ? ""
+              : "popup")
         }
         style={mobile ? {} : { width }}
       >
