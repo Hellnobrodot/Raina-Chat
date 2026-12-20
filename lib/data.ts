@@ -149,6 +149,7 @@ export type Attachment = {
   date: number;
 };
 export type Message = {
+  sentAt?: number;
   id: string;
   role: "user" | "assistant";
   text: string;
@@ -212,7 +213,8 @@ export const defaultSettings = {
   font: 14,
   accent: "#0466C8",
   effort: 2,
-  start: "Last used",
+  start: "Home",
+  homeLaunch: true,
   visual: "Default",
   predictions: true,
   suggestions: true,

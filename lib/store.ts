@@ -24,7 +24,14 @@ import { forget, purgeTemp, saveFile, getFile } from "./files";
 import { reply } from "./reply";
 import { artwork } from "./studio";
 export type Pop = { name: string; rect: DOMRect; id?: string };
-type Modal = { name: string; id?: string; text?: string; file?: Attachment };
+type Modal = {
+  anchor?: number;
+  sentAt?: number;
+  name: string;
+  id?: string;
+  text?: string;
+  file?: Attachment;
+};
 const key = "raina.workspace.v1";
 export function useWorkspace() {
   const [data, setData] = useState<Data>(initial),
@@ -410,6 +417,10 @@ export function useWorkspace() {
     } catch {
       toast("Could not load local storage");
     }
+    if (!db.settings.homeLaunch) {
+      if (db.settings.start !== "OPK" && db.settings.start !== "Chat") db.settings.start = "Home";
+      db.settings.homeLaunch = true;
+    }
     db.settings.accent = "#0466C8";
     setData({ ...db, settings: { ...initial.settings, ...db.settings } });
     function sync() {
@@ -448,7 +459,7 @@ export function useWorkspace() {
     }
     sync();
     if (!location.hash) {
-      const start = db.settings.start || "Last used";
+      const start = db.settings.start || "Home";
       if (
         start === "AETHER" ||
         (start === "Last used" &&
@@ -553,7 +564,13 @@ export function useWorkspace() {
       regen === undefined
         ? [
             ...(current?.messages || []),
-            { id: uid(), role: "user", text, files: uploads },
+            {
+              id: uid(),
+              role: "user",
+              sentAt: Date.now(),
+              text,
+              files: uploads,
+            },
           ]
         : current!.messages.slice(0, regen);
     const chat: Chat = {

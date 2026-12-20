@@ -104,6 +104,7 @@ export function useNavigation() {
   return { navigate, open, index: r.hub ? 2 : r.dot ? 1 : 0 };
 }
 export function BottomNav() {
+  const { ready } = useRaina();
   const { navigate, index } = useNavigation();
   return (
     <nav
@@ -116,6 +117,7 @@ export function BottomNav() {
           key={name}
           className="relative w-[68px] h-11 flex items-center justify-center rounded-full"
           aria-label={name}
+          disabled={!ready}
           aria-current={index === i ? "page" : undefined}
           onClick={() => navigate(i)}
         >

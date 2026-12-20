@@ -1,3 +1,4 @@
+import { PromptBubble } from "./PromptActions";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import Prism from "prismjs";
@@ -100,7 +101,7 @@ export default function ChatMessage({
         {m.files?.map((f) => (
           <FileView key={f.id} f={f} />
         ))}
-        {m.text && <div>{m.text}</div>}
+        {m.text && <PromptBubble message={m} />}
       </div>
     );
   return (

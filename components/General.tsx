@@ -95,7 +95,7 @@ export function General({ go }: { go: (name: string) => void }) {
       {select(
         "Start screen",
         s.start,
-        ["Last used", "Chat", "OPK", "AETHER"],
+        ["Home", "Last used", "Chat", "OPK", "AETHER"],
         (start) => prefs({ start }),
       )}
       {select(

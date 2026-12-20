@@ -97,27 +97,43 @@ function Welcome() {
         <div className="grid grid-cols-2 gap-3 mt-6 mx-auto max-w-lg">
           {items.map(({ title, text }, i) => (
             <motion.button
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ y: -3, scale: 1.018 }}
+              whileTap={{ scale: 0.955, y: 1 }}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", delay: i * 0.03 }}
+              transition={{
+                type: "spring",
+                stiffness: 390,
+                damping: 26,
+                opacity: { delay: i * 0.045, duration: 0.22 },
+              }}
               key={title}
               onClick={() => r.fill(text)}
               className={
-                "relative isolate overflow-hidden rounded-[20px] bg-[#f7f7f7] text-[#202024] min-h-28 md:min-h-36 flex items-end justify-center px-2 pb-3 text-sm font-medium " +
+                "relative isolate overflow-hidden rounded-[20px] bg-[#f7f7f7] text-[#202024] min-h-28 md:min-h-36 flex items-end justify-center px-2 pb-1.5 md:pb-2 text-sm font-medium " +
                 (items.length === 3 && i === 2 ? "col-span-2" : "")
               }
             >
-              <img
-                alt=""
-                className="absolute inset-0 -z-10 w-full h-full object-cover [mask-image:linear-gradient(black_46%,transparent_82%)]"
-                src={
-                  r.model
-                    ? "/scenes/texture" + [3, 1, 2][i] + ".svg"
-                    : "/scenes/home" + i + ".svg"
-                }
-              />
+              {r.model === 0 || r.model === 1 ? (
+                <motion.img
+                  alt=""
+                  draggable={false}
+                  className="absolute top-0 inset-x-0 w-full h-[78%] object-cover object-center -z-10 [mask-image:linear-gradient(black_86%,transparent)]"
+                  style={
+                    r.model === 1 && i === 2
+                      ? { objectFit: "contain", background: "#d1f4ec" }
+                      : undefined
+                  }
+                  src={"/scenes/prompt" + (r.model === 1 ? i + 4 : i) + ".webp"}
+                  whileTap={{ scale: 1.06 }}
+                />
+              ) : (
+                <img
+                  alt=""
+                  className="absolute inset-0 -z-10 w-full h-full object-cover [mask-image:linear-gradient(black_46%,transparent_82%)]"
+                  src={"/scenes/texture" + [3, 1, 2][i] + ".svg"}
+                />
+              )}
               <span className="bg-[#f7f7f7]/75 rounded-lg px-1">{title}</span>
             </motion.button>
           ))}

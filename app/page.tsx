@@ -11,6 +11,7 @@ import {
 } from "motion/react";
 import { Context, useWorkspace, useRaina } from "@/lib/store";
 import Sidebar from "@/components/Sidebar";
+import { PromptActions } from "@/components/PromptActions";
 import TopBar from "@/components/TopBar";
 import Chat from "@/components/Chat";
 import { BottomNav, Hub, useNavigation } from "@/components/Navigation";
@@ -269,7 +270,12 @@ function Screen() {
         </motion.div>
         <BottomNav />
       </main>
-      {r.modal && <Modals key={r.modal.name} />}
+      {r.modal &&
+        (["Prompt actions", "Select text"].includes(r.modal.name) ? (
+          <PromptActions />
+        ) : (
+          <Modals key={r.modal.name} />
+        ))}
       {r.notice && (
         <div
           role="status"
