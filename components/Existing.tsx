@@ -1,3 +1,4 @@
+import Plans from "./Plans";
 import { ArchArt } from "./Mark";
 import {
   SlidersHorizontal,
@@ -57,22 +58,6 @@ export function Existing() {
               onChange={(e) => prefs({ font: +e.target.value })}
             />
           </label>
-          <div className="line">
-            Accent color
-            <div className="flex gap-2">
-              {["#1545f5", "#003cff", "#203cb3", "#142c98"].map((c) => (
-                <button
-                  className="swatch"
-                  key={c}
-                  style={{ backgroundColor: c }}
-                  aria-label={"Accent " + c}
-                  onClick={() => prefs({ accent: c })}
-                >
-                  {s.accent === c && <Check />}
-                </button>
-              ))}
-            </div>
-          </div>
           <label className="stack mt-4">
             Assistant endpoint (optional)
             <small>
@@ -177,28 +162,7 @@ export function Existing() {
       )}
       {tab === "Connectors" && <Connectors />}
       {tab === "Plugins" && <Plugins />}
-      {tab === "Plan" && (
-        <div className="stack">
-          <div className="stack">
-            <div className="relative overflow-hidden bg-[#1545f5] rounded-[32px] text-white p-6 min-h-40">
-              <Crown />
-              <h2 className="mt-4 text-xl!">Raina Plus</h2>
-              <span className="text-sm">Current plan</span>
-              <ArchArt />
-            </div>
-            <button className="primary" onClick={() => r.show("Raina Pro")}>
-              Upgrade to Raina Pro
-            </button>
-          </div>
-          <button className="pill" onClick={() => r.show("Usage and limits")}>
-            Usage and limits
-          </button>
-          <small>
-            Local usage estimates based on 100 messages per 5 hours and 500 per
-            week. No billing is active.
-          </small>
-        </div>
-      )}
+      {tab === "Plan" && <Plans />}{" "}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function MenuButton() {
   return (
     <button
       aria-label="Toggle sidebar"
-      className="flex size-[50px] items-center justify-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm"
+      className="flex size-[44px] items-center justify-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm"
       onClick={() => r.setDrawer(true)}
     >
       <svg
@@ -52,11 +52,11 @@ export default function TopBar() {
   )[r.page];
   const voice = () => r.voiceButton.current?.click();
   return (
-    <header className="relative z-10 flex min-h-[72px] md:min-h-[70px] items-center justify-between gap-2 px-5 md:px-6">
+    <header className="relative z-10 flex min-h-[72px] md:min-h-[70px] items-center justify-between gap-2 px-2 md:px-6">
       <div className="md:hidden">
         <MenuButton />
       </div>
-      <div className="flex min-w-0 items-center gap-2 max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2 max-md:max-w-[calc(100%-222px)]">
+      <div className="flex min-w-0 items-center gap-2 ">
         <Icon
           icon={PanelLeft}
           className={"hidden! md:flex! " + (!r.collapsed ? "lg:hidden!" : "")}
@@ -65,13 +65,7 @@ export default function TopBar() {
             innerWidth < 1024 ? r.setDrawer(true) : r.setCollapsed(!r.collapsed)
           }
         />
-        {r.dot ? (
-          <b className="text-lg">Dot</b>
-        ) : r.isHome ? (
-          <span className="hidden md:block font-semibold text-lg">Raina</span>
-        ) : (
-          <h2 className="truncate">{title}</h2>
-        )}
+        {r.isHome || r.dot ? <Modes /> : <h2 className="truncate">{title}</h2>}
       </div>
       <div className="hidden md:flex items-center gap-2">
         <button className="pill" onClick={() => r.share(c)}>
@@ -93,13 +87,9 @@ export default function TopBar() {
           onClick={(e) => r.toggle("more", e)}
         />
       </div>
-      <div className="flex h-[50px] items-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm md:hidden px-0.5">
-        {r.isHome && (
-          <Icon
-            icon={r.dot ? Phone : AudioLines}
-            label="Voice mode"
-            onClick={voice}
-          />
+      <div className="flex empty:invisible h-[44px] items-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm md:hidden px-0.5">
+        {r.isHome && !r.dot && (
+          <Icon icon={AudioLines} label="Voice mode" onClick={voice} />
         )}
         {!r.dot && (
           <Icon
@@ -152,5 +142,26 @@ export default function TopBar() {
         </Popup>
       )}
     </header>
+  );
+}
+
+export function Modes() {
+  const r = useRaina();
+  return (
+    <div className="flex bg-[var(--soft)] p-1 rounded-full text-xs font-semibold">
+      {["Raina Chat", "AETHER"].map((n, i) => (
+        <button
+          key={n}
+          aria-pressed={!!i === r.dot}
+          onClick={() => (i ? r.openDot() : r.returnHome())}
+          className={
+            "px-2 md:px-4 min-h-9 whitespace-nowrap rounded-full transition-colors " +
+            (!!i === r.dot ? "bg-[#0466C8] text-white" : "")
+          }
+        >
+          {n}
+        </button>
+      ))}
+    </div>
   );
 }

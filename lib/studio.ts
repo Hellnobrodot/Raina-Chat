@@ -11,7 +11,7 @@ export function paint(ctx: CanvasRenderingContext2D, title: string, t = 0) {
       "#93c5fd",
       "#60a5fa",
       "#3b82f6",
-      "#2563eb",
+      "#0466C8",
       "#1d4ed8",
       "#1e40af",
       "#1e3a8a",

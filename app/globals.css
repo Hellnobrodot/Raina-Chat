@@ -9,7 +9,7 @@
     --paper: #fff;
     --soft: #f1f1f1;
     --active: #ededed;
-    --accent: #1545f5;
+    --accent: #0466c8;
     --border: #e8e8e8;
     --chat-size: 15px;
     --shadow: 0 4px 18px #0000000d;
@@ -238,7 +238,7 @@
     padding-right: 10px;
   }
   .switch {
-    display:flex;
+    display: flex;
     width: 36px;
     height: 21px;
     border-radius: 20px;
@@ -689,7 +689,7 @@
   .token.tag,
   .token.keyword,
   .token.selector {
-    color: #2563eb;
+    color: #0466c8;
   }
   .token.string,
   .token.function,
@@ -698,7 +698,7 @@
   }
   .token.property,
   .token.number {
-    color: #4868bb;
+    color: #0466c8;
   }
   .token.comment {
     color: #8190a9;
@@ -776,4 +776,46 @@
       inset: 0;
     }
   }
+}
+.world .glass {
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  padding: 16px;
+  border-radius: 22px;
+  margin-bottom: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.world button,
+.world summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px;
+  font-weight: 550;
+}
+.world button:disabled {
+  opacity: 0.45;
+}
+.world label {
+  display: block;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.world input:not([type="checkbox"]),
+.world textarea {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 14px;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.world small {
+  display: block;
 }

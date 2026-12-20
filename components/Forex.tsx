@@ -1,0 +1,656 @@
+import { motion, animate } from "motion/react";
+import { useState, useEffect, useRef } from "react";
+import { useSaved } from "@/lib/worlds/local";
+import { Trade, request, Snapshot } from "@/lib/worlds/api";
+import { guard, parse, defaults, stopAllTrades } from "@/lib/worlds/fxi";
+import { saveFile, getFile } from "@/lib/files";
+const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+const money = (n: number) => "$" + n.toFixed(2);
+type Book = { history: Trade[]; save: (t: Trade[]) => void };
+export function Forex({
+  url,
+  live,
+  history,
+  save,
+  refresh,
+}: Book & { url: string; live?: Snapshot; refresh: () => void }) {
+  const [g, set] = useSaved("risk", defaults),
+    [lot, size] = useSaved("lot", 0.01),
+    [capital, bank] = useSaved("capital", 500),
+    [mode, choose] = useSaved("selectedMode", "Paper"),
+    [signal, read] = useSaved("signal", ""),
+    [message, say] = useState(""),
+    [busy, wait] = useState(false),
+    [locked, lock] = useSaved("lock", ""),
+    [open, position] = useSaved<
+      | (NonNullable<ReturnType<typeof parse>> & {
+          lot: number;
+          contract: number;
+        })
+      | null
+    >("position", null),
+    [quote, price] = useState<Snapshot>(),
+    [manual, mark] = useState(""),
+    [clock, tick] = useState(Date.now());
+  const epoch = useRef(0),
+    pending = useRef(false);
+  const s = parse(signal),
+    pair = open?.pair || s?.pair,
+    paper = mode === "Paper" || !!open,
+    closed = history.filter((t) => t.paper),
+    today = closed.filter((t) => day(t.time) === day(clock)),
+    balance = paper
+      ? capital + closed.reduce((a, b) => a + b.pnl, 0)
+      : (live?.balance ?? NaN);
+  const quotePrice = quote?.quote,
+    spot = paper && manual ? +manual : quotePrice;
+  const contract =
+    quote?.contract ??
+    (paper && pair === "XAUUSD"
+      ? 100
+      : paper && pair && /^(EUR|GBP|NZD|AUD)USD$/.test(pair)
+        ? 100000
+        : NaN);
+  const floating =
+    open && spot
+      ? (spot - open.entry) * open.sign * open.contract * open.lot
+      : 0;
+  const pnl = paper
+    ? today.reduce((a, b) => a + b.pnl, 0) + floating
+    : (live?.dayPnl ?? NaN);
+  const count = paper ? today.length + Number(!!open) : (live?.count ?? NaN),
+    risk = s ? Math.abs(s.entry - s.sl) * contract * lot : NaN;
+  const hit = pnl <= -g.loss || pnl >= g.profit,
+    blocked = hit || locked === day(clock);
+  const reason = !s
+    ? "Check signal format and stop direction"
+    : blocked
+      ? "Daily lock"
+      : mode === "Off"
+        ? "Trading off"
+        : !paper && (!live?.riskEnforced || !quote?.contract)
+          ? "Require a risk-enforcing gateway and contract quote"
+          : !Number.isFinite(balance) || balance <= 0 || risk > balance
+            ? "Insufficient balance"
+            : guard(g, lot, s.pair, pnl, count, risk);
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (hit && locked !== day(clock)) {
+      lock(day(clock));
+      if (url && !paper)
+        stopAllTrades(url, false).catch(() => say("Remote stop unconfirmed"));
+    }
+  }, [hit, locked, clock]);
+  useEffect(() => {
+    price(undefined);
+    mark("");
+    if (!pair || !url) return;
+    let current = true;
+    async function poll() {
+      try {
+        const v = await request(url, "quote", { pair });
+        if (current)
+          price(
+            v.quote && Number.isFinite(v.quote) && v.quote > 0 ? v : undefined,
+          );
+      } catch {
+        if (current) price(undefined);
+      }
+    }
+    poll();
+    const id = setInterval(poll, 5000);
+    return () => {
+      current = false;
+      clearInterval(id);
+    };
+  }, [pair, url]);
+  function close() {
+    if (!open || !spot || !Number.isFinite(spot) || spot <= 0)
+      return say("Enter a valid exit price");
+    save([
+      {
+        id: crypto.randomUUID(),
+        paper: true,
+        pair: open.pair,
+        entry: open.entry,
+        exit: spot,
+        pnl: floating,
+        time: Date.now(),
+      },
+      ...history,
+    ]);
+    position(null);
+    say("Trade recorded. Open Journal to add your reason.");
+  }
+  useEffect(() => {
+    if (
+      open &&
+      quotePrice &&
+      !manual &&
+      ((quotePrice - open.tp) * open.sign >= 0 ||
+        (quotePrice - open.sl) * open.sign <= 0)
+    )
+      close();
+  }, [quotePrice, open]);
+  async function execute() {
+    if (reason || !s || busy || pending.current || open)
+      return say(reason || "Order pending");
+    if (paper) {
+      position({ ...s, contract, lot });
+      mark("");
+      say("Simulated entry at signal price");
+      read("");
+      return;
+    }
+    if (mode !== "Semi-auto" || !confirm("Submit this live order to your bot?"))
+      return;
+    pending.current = true;
+    wait(true);
+    const id = epoch.current;
+    try {
+      const result = await request(url, "order", {
+        id: crypto.randomUUID(),
+        ...s,
+        lot,
+        limits: g,
+      });
+      if (id === epoch.current) {
+        say(result.ok ? "Order acknowledged" : "Order unconfirmed");
+        read("");
+        refresh();
+      }
+    } catch {
+      say("Check broker before retrying");
+    } finally {
+      pending.current = false;
+      wait(false);
+    }
+  }
+  async function stop(closeAll: boolean) {
+    epoch.current++;
+    choose("Off");
+    say("Local orders disabled");
+    if (!url) return;
+    try {
+      const res = await stopAllTrades(url, closeAll);
+      say(res.ok ? "Stop acknowledged" : "Remote stop unconfirmed");
+    } catch {
+      say("Remote stop failed. Check your broker now.");
+    }
+  }
+  async function upload(file: File, chart: boolean) {
+    if (!url || file.size > 4000000)
+      return say("Connect a vision gateway and select an image under 4 MB");
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const result = await request(url, chart ? "chart" : "ocr", {
+          image: reader.result,
+        });
+        if (chart)
+          say(
+            [
+              result.trend,
+              result.breakout,
+              result.support,
+              result.resistance,
+              result.verdict,
+              result.reason,
+            ].join(" · "),
+          );
+        else read(result.text || "");
+      } catch {
+        say("Image analysis failed");
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+  return (
+    <>
+      <div className="sticky top-0 z-10 py-2 bg-[var(--paper)]">
+        <button
+          className="bg-red-700 text-white font-bold rounded-2xl w-full"
+          onClick={() => stop(false)}
+        >
+          STOP ALL TRADING NOW
+        </button>
+        {url && (
+          <button
+            onClick={() => {
+              if (confirm("Close all live positions?")) stop(true);
+            }}
+          >
+            Stop and close live trades
+          </button>
+        )}
+        <p role="status">{message}</p>
+      </div>
+      {blocked && (
+        <div
+          className="glass"
+          style={{ background: "#b91c1c", color: "white" }}
+        >
+          Locked for today. Raina protected you.
+          <button
+            onClick={() => {
+              if (hit) return say("Daily threshold is still active");
+              if (confirm("Unlock trading for today?")) lock("");
+            }}
+          >
+            Unlock
+          </button>
+        </div>
+      )}
+      <div className="glass">
+        <b>
+          {paper
+            ? "Paper Trading Mode"
+            : mode === "Live auto scalp"
+              ? live?.autoActive
+                ? "Auto active"
+                : "Auto requested · verify broker"
+              : mode}
+        </b>
+        <div className="grid grid-cols-2 gap-2">
+          {["Off", "Paper", "Semi-auto", "Live auto scalp"].map((n) => (
+            <button
+              className={mode === n ? "primary" : "pill"}
+              key={n}
+              disabled={
+                busy || !!open || (!live && n !== "Paper" && n !== "Off")
+              }
+              onClick={async () => {
+                if (n === mode) return;
+                if (mode === "Live auto scalp")
+                  return say("Stop live automation first");
+                if (n === "Live auto scalp") {
+                  if (
+                    blocked ||
+                    !Number.isFinite(live?.balance) ||
+                    !live?.riskEnforced ||
+                    !live ||
+                    guard(
+                      g,
+                      g.lot,
+                      "",
+                      live.dayPnl ?? NaN,
+                      live.count ?? NaN,
+                      1,
+                    ) ||
+                    !confirm("Start live trading with these limits on the bot?")
+                  )
+                    return say("Check risk limits and confirm live mode");
+                  const id = epoch.current;
+                  wait(true);
+                  try {
+                    const a = await request(url, "auto", {
+                      limits: g,
+                      id: crypto.randomUUID(),
+                    });
+                    if (id !== epoch.current || !a.ok)
+                      return say("Verify bot state");
+                  } catch {
+                    return say("Auto state unknown. Check broker.");
+                  } finally {
+                    wait(false);
+                  }
+                }
+                choose(n);
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p>
+          Balance {Number.isFinite(balance) ? <Amount value={balance} /> : "—"}{" "}
+          · Equity {paper ? money(balance + floating) : (live?.equity ?? "—")} ·
+          Margin {paper ? "—" : (live?.margin ?? "—")}
+        </p>
+        <p>
+          Today {Number.isFinite(pnl) ? <Amount value={pnl} /> : "—"} ·{" "}
+          {Number.isFinite(count) ? count : "—"} trades
+        </p>
+        <progress
+          className="w-full"
+          style={{
+            accentColor:
+              -pnl >= g.loss
+                ? "red"
+                : -pnl >= g.loss * 0.6
+                  ? "orange"
+                  : "green",
+          }}
+          value={Number.isFinite(pnl) ? Math.max(0, -pnl) : 0}
+          max={g.loss || 1}
+        />
+      </div>
+      <details className="glass">
+        <summary>Risk Guard · UTC</summary>
+        <fieldset disabled={!!open || mode === "Live auto scalp" || busy}>
+          {(Object.keys(g) as (keyof typeof defaults)[]).map((k, i) => (
+            <label key={k}>
+              {
+                [
+                  "Max daily loss ($)",
+                  "Max daily profit ($)",
+                  "Max lots",
+                  "Trades per day",
+                  "Start",
+                  "End",
+                  "Friday cutoff",
+                  "Blocked pairs",
+                ][i]
+              }
+              <input
+                type={i < 4 ? "number" : i === 7 ? "text" : "time"}
+                value={g[k]}
+                onChange={(e) =>
+                  set({ ...g, [k]: i < 4 ? +e.target.value : e.target.value })
+                }
+              />
+            </label>
+          ))}
+          <label>
+            Paper starting USD
+            <input
+              type="number"
+              value={capital}
+              onChange={(e) => bank(+e.target.value)}
+            />
+          </label>
+        </fieldset>
+      </details>
+      {open ? (
+        <div className="glass">
+          <b>
+            Paper · {open.side} {open.pair} @ {open.entry}
+          </b>
+          <p>
+            SL {open.sl} · TP {open.tp}
+          </p>
+          <label>
+            Manual exit or gateway quote
+            <input
+              type="number"
+              value={manual}
+              placeholder={String(quotePrice || "")}
+              onChange={(e) => mark(e.target.value)}
+            />
+          </label>
+          <button onClick={close}>Close paper trade {money(floating)}</button>
+        </div>
+      ) : (
+        <div className="glass">
+          <b>Signal reader</b>
+          <textarea
+            value={signal}
+            placeholder="BUY XAUUSD 2650 SL 2640 TP 2670"
+            onChange={(e) => read(e.target.value)}
+          />
+          <label>
+            Lots
+            <input
+              type="number"
+              step=".01"
+              value={lot}
+              onChange={(e) => size(+e.target.value)}
+            />
+          </label>
+          {["Read screenshot", "Analyze chart"].map((n, i) => (
+            <label key={n}>
+              {n}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) upload(f, !!i);
+                }}
+              />
+            </label>
+          ))}
+          {s && (
+            <motion.div
+              data-swipe
+              className="glass touch-pan-y"
+              drag="x"
+              dragSnapToOrigin
+              onDragEnd={(_, info) => {
+                if (info.offset.x > 75) execute();
+                if (info.offset.x < -75) read("");
+              }}
+            >
+              <b>
+                {s.side} {s.pair} @ {s.entry}
+              </b>
+              <p>
+                SL {s.sl} · TP {s.tp}
+              </p>
+              <p>
+                {Number.isFinite(risk) && balance > 0
+                  ? "Risk " +
+                    money(risk) +
+                    " (" +
+                    ((risk / balance) * 100).toFixed(2) +
+                    "%)"
+                  : "Risk unavailable"}
+              </p>
+              {reason || "← Skip · Execute →"}
+              {paper && !quote && (
+                <small>
+                  Manual simulation · assumed contract {contract || "unknown"}{" "}
+                  units per lot
+                </small>
+              )}
+            </motion.div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+export function Journal({
+  trades,
+  save,
+}: {
+  trades: Trade[];
+  save: (t: Trade[]) => void;
+}) {
+  const [notes, set] = useSaved<Record<string, string>>("notes", {}),
+    [voices, store] = useSaved<Record<string, string>>("voices", {}),
+    [record, rec] = useState(""),
+    mic = useRef<MediaRecorder | null>(null),
+    [error, fail] = useState("");
+  useEffect(
+    () => () => {
+      mic.current?.stream.getTracks().forEach((t) => t.stop());
+    },
+    [],
+  );
+  async function voice(id: string) {
+    if (record) {
+      mic.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const m = (mic.current = new MediaRecorder(stream));
+      rec(id);
+      m.ondataavailable = async (e) => {
+        stream.getTracks().forEach((t) => t.stop());
+        rec("");
+        try {
+          const f = await saveFile(
+            new File([e.data], "voice.webm", { type: e.data.type }),
+          );
+          store({ ...voices, [id]: f.id });
+        } catch {
+          fail("Recording could not be saved");
+        }
+      };
+      m.start();
+    } catch {
+      fail("Microphone unavailable");
+    }
+  }
+  const [removed, hide] = useSaved<string[]>("removed", []);
+  const sum = trades.reduce((v, t) => v + t.pnl, 0);
+  function rank(pair: boolean) {
+    const totals: Record<string, number> = {};
+    for (const t of trades) {
+      const k = pair ? t.pair : day(t.time);
+      totals[k] = (totals[k] || 0) + t.pnl;
+    }
+    return Object.keys(totals).sort(
+      (a, b) => (totals[b] - totals[a]) * (pair ? 1 : -1),
+    )[0];
+  }
+  return (
+    <>
+      <div className="glass">
+        {trades.length ? (
+          <>
+            <b>
+              <Amount value={sum} /> ·{" "}
+              {Math.round(
+                (100 * trades.filter((t) => t.pnl > 0).length) / trades.length,
+              )}
+              % wins
+            </b>
+            <p>
+              <Curve rows={trades} />
+              Best pair {rank(true)} · Worst day {rank(false)}
+            </p>
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((n, i) => {
+              const ts = trades.filter(
+                (t) => new Date(t.time).getUTCDay() === i,
+              );
+              return ts.length ? (
+                <small key={n}>
+                  {n} ·{" "}
+                  {Math.round(
+                    (ts.filter((t) => t.pnl < 0).length * 100) / ts.length,
+                  )}
+                  % losses across {ts.length} trades
+                </small>
+              ) : null;
+            })}
+          </>
+        ) : (
+          "No closed trades yet."
+        )}
+        {error}
+      </div>
+      {trades
+        .filter((t) => !removed.includes(t.id))
+        .map((t) => (
+          <motion.div
+            key={t.id}
+            data-swipe
+            drag="x"
+            dragSnapToOrigin
+            onDragEnd={(_, info) => {
+              if (
+                info.offset.x < -90 &&
+                confirm(
+                  "Remove journal entry? Trade totals remain in analytics.",
+                )
+              )
+                hide([...removed, t.id]);
+            }}
+            className="glass touch-pan-y"
+          >
+            <b>
+              {t.paper ? "Paper" : "MT5"} · {t.pair} · {money(t.pnl)}
+            </b>
+            <small>
+              {new Date(t.time).toLocaleString()} · {t.entry} → {t.exit}
+            </small>
+            {t.screenshot?.startsWith("https://") && (
+              <img src={t.screenshot} alt="Trade" />
+            )}
+            <textarea
+              placeholder="Why did you take this?"
+              value={notes[t.id] || ""}
+              onChange={(e) => set({ ...notes, [t.id]: e.target.value })}
+            />
+            <button
+              disabled={!!record && record !== t.id}
+              onClick={() => voice(t.id)}
+            >
+              {record ? "Finish recording" : "Voice note"}
+            </button>
+            {voices[t.id] && (
+              <button
+                onClick={async () => {
+                  const blob = await getFile(voices[t.id]);
+                  if (blob) {
+                    const audio = new Audio(URL.createObjectURL(blob));
+                    audio.onended = () => URL.revokeObjectURL(audio.src);
+                    audio.play();
+                  }
+                }}
+              >
+                Play
+              </button>
+            )}
+          </motion.div>
+        ))}
+    </>
+  );
+}
+function Amount({ value }: { value: number }) {
+  const el = useRef<HTMLSpanElement>(null),
+    prev = useRef(0);
+  useEffect(() => {
+    const start = prev.current;
+    prev.current = value;
+    const ctrl = animate(start, value, {
+      duration: 0.38,
+      onUpdate: (n) => {
+        if (el.current) el.current.textContent = money(n);
+      },
+    });
+    return () => ctrl.stop();
+  }, [value]);
+  return (
+    <motion.span
+      ref={el}
+      key={value}
+      initial={{ color: value > prev.current ? "#16935c" : "#c73939" }}
+      animate={{ color: "var(--ink)" }}
+    >
+      {money(value)}
+    </motion.span>
+  );
+}
+function Curve({ rows }: { rows: Trade[] }) {
+  const totals = [0];
+  for (const t of [...rows].sort((a, b) => a.time - b.time))
+    totals.push(totals.at(-1)! + t.pnl);
+  const min = Math.min(...totals),
+    max = Math.max(...totals);
+  return (
+    <svg viewBox="0 0 300 72" aria-label="Cumulative closed profit and loss">
+      <motion.polyline
+        stroke="#0466C8"
+        strokeWidth="2.5"
+        fill="none"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        points={totals
+          .map((v, i) =>
+            [
+              (i * 298) / rows.length + 1,
+              68 - (64 * (v - min)) / (max - min || 1),
+            ].join(","),
+          )
+          .join(" ")}
+      />
+    </svg>
+  );
+}

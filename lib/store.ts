@@ -66,40 +66,15 @@ export function useWorkspace() {
   const isHome =
     ["new", "chat", "assistant", "temp"].includes(page) ||
     (page === "project" && mode === "new");
-  const dot = assistant === "Dot";
-  const home = useRef<{
-    path: string;
-    model: number;
-    draft: string;
-    uploads: Attachment[];
-  } | null>(null);
-  const dotDraft = useRef("");
+  const [dot, setWorld] = useState(false);
   function openDot() {
     setDrawer(false);
     setHub(false);
-    if (dot) return;
-    if (isHome && !temp) home.current = { path: route, model, draft, uploads };
-    const previous = data.chats.find(
-      (c) => c.assistant === "Dot" && !c.archived,
-    );
-    go(previous ? "chat/" + previous.id : "assistant/Dot", 0, !!home.current);
-    setDraft(dotDraft.current);
+    setWorld(true);
   }
   function returnHome(choice?: number) {
-    dotDraft.current = draft;
-    const saved = home.current;
-    home.current = null;
-    if (!saved) return go("new", choice ?? 0);
-    const chat = data.chats.find(
-      (c) => saved.path === "chat/" + c.id && !c.archived,
-    );
-    go(
-      saved.path.startsWith("chat/") && !chat ? "new" : saved.path,
-      choice ?? saved.model,
-    );
-    if (choice !== undefined && chat) changeChat(chat.id, { model: choice });
-    setDraft(saved.draft);
-    setUploads(saved.uploads);
+    setWorld(false);
+    if (choice !== undefined) selectModel(choice);
   }
   function pinShortcut(name: string) {
     const next = pinTool === name ? "" : name;
@@ -138,6 +113,7 @@ export function useWorkspace() {
   }
   const resetNav = useCallback((preserve = false) => {
     stop();
+    setWorld(false);
     setHub(false);
     setPop(null);
     setModal(null);
@@ -156,10 +132,6 @@ export function useWorkspace() {
     });
   }, []);
   function go(path = "new", selected = 0, preserve = false) {
-    if (!preserve && home.current) {
-      home.current.uploads.forEach((f) => forget(f.id));
-      home.current = null;
-    }
     resetNav(preserve);
     setModel(selected);
     setRoute(path);
@@ -267,14 +239,14 @@ export function useWorkspace() {
       if (raw) db = JSON.parse(raw);
       if (db.settings.theme === "Light Blue") {
         db.settings.theme = "White";
-        db.settings.accent = "#1545f5";
+        db.settings.accent = "#0466C8";
       }
       setPinTool(localStorage.getItem("raina.shortcut") || "");
       setCollapsed(localStorage.getItem("raina.collapsed") === "true");
     } catch {
       toast("Could not load local storage");
     }
-    if (db.settings.accent === "#101010") db.settings.accent = "#1545f5";
+    db.settings.accent = "#0466C8";
     setData({ ...db, settings: { ...initial.settings, ...db.settings } });
     function sync() {
       resetNav();
@@ -345,10 +317,7 @@ export function useWorkspace() {
         settings.language
       ] || "en";
     document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.style.setProperty(
-      "--accent",
-      settings.theme === "Dark" ? "#f4f4f4" : settings.accent,
-    );
+    document.documentElement.style.setProperty("--accent", "#0466C8");
     document.documentElement.style.setProperty(
       "--chat-size",
       settings.font + "px",

@@ -93,73 +93,61 @@ function Welcome() {
               },
               { ...suggestions[1], icon: LightbulbIcon },
             ];
-  if (r.dot)
-    return (
-      <div className="mt-auto w-full max-w-2xl mx-auto p-5 text-base space-y-2">
-        <p className="px-5 py-3 rounded-[26px] bg-[var(--soft)] w-fit">
-          Hi{nick ? ", " + nick : ""}. I’m Dot.
-        </p>
-        <div className="rounded-[26px] p-4 bg-[var(--soft)] max-w-sm">
-          What would you like help with today?
-          {["Plan my week", "Draft a message for a customer"].map((t) => (
-            <button
-              key={t}
-              className="block text-left mt-3 w-full bg-[var(--paper)] rounded-full px-4 py-3 font-medium"
-              onClick={() => r.fill(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
   return (
     <motion.section
       key={r.model}
       initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
-      className="m-auto text-center w-full max-w-[738px] px-4 md:px-5 py-8 md:pt-16"
+      className="m-auto text-center w-full max-w-[738px] px-4 md:px-5 py-3 md:pt-8"
     >
       <Mark />
       <h1 className="text-[29px] md:text-[38px] tracking-[-.045em] font-[580] leading-tight [overflow-wrap:anywhere]">
         {heading}
       </h1>
       <p className="text-[var(--sub)] mt-2 text-[16px]">{subtitle}</p>
-      <div className="flex flex-wrap justify-center gap-2.5 mt-8 md:grid md:grid-cols-3 md:gap-3.5 md:mt-12">
-        {items.map(({ title, desc, text, icon: I }, i) => (
+      <div className="grid grid-cols-2 gap-3 mt-6 mx-auto max-w-lg">
+        {items.map(({ title, text }, i) => (
           <motion.button
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.95 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", delay: i * 0.03 }}
             key={title}
             onClick={() => r.fill(text)}
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.975 }}
-            transition={{ type: "spring", stiffness: 390, damping: 28 }}
             className={
-              "group isolate flex md:flex-col items-center md:items-start justify-start gap-2 bg-[var(--paper)] text-left rounded-full md:rounded-[26px] max-md:border border-[var(--border)] px-3 md:px-5 py-3 md:py-5 max-md:shadow-[0_2px_6px_rgba(0,0,0,.025)] hover:shadow-sm relative " +
-              (i === 3 ? "md:hidden" : "")
+              "relative isolate min-h-28 p-3 flex flex-col items-center justify-center gap-2 text-sm font-medium " +
+              (items.length === 3 && i === 2 ? "col-span-2" : "")
             }
           >
-            <span className="hidden md:contents">
-              <Surface radius={i === 1 ? 38 : 26} />
-            </span>
-            <I
-              className="size-5 md:size-[27px] md:mb-5"
-              color={["#ef8241", "#345ce4", "#11a47e", "#e7a51d"][i]}
-              weight="fill"
+            <Surface radius={[22, 29, 29, 22][i]} />
+            <img
+              alt=""
+              className="size-14 drop-shadow-md"
+              src={
+                "/art/" +
+                (r.model === 1
+                  ? ["laptop", "gear", "books"]
+                  : r.model
+                    ? [
+                        "globe-showing-europe-africa",
+                        "telescope",
+                        "artist-palette",
+                      ]
+                    : [
+                        "incoming-envelope",
+                        "laptop",
+                        "briefcase",
+                        "light-bulb",
+                      ])[i] +
+                ".svg"
+              }
             />
-            <ArrowUpRight
-              size={17}
-              className="hidden md:block absolute top-5 right-5 text-[var(--dim)] opacity-0 group-hover:opacity-100"
-            />
-            <span className="font-medium text-[13px] max-[349px]:text-[12px] md:text-[15px] tracking-[-.02em]">
-              {title}
-            </span>
-            <span className="hidden md:block text-[13px] text-[var(--sub)] -mt-1">
-              {desc}
-            </span>
+            {title}
           </motion.button>
         ))}
-      </div>
+      </div>{" "}
     </motion.section>
   );
 }

@@ -68,3 +68,18 @@ Run npm ci and npm run build at the repository root. Open android/ in Android St
 Settings includes local privacy preferences. No training service, identity server, passkey registration, remote pairing or multi-account service is configured.
 
 Provider marks are bundled from Iconify Logos (CC0) and vscode-icons (Outlook, CC BY 4.0, https://github.com/vscode-icons/vscode-icons). Trademarks belong to their owners. The 6.3 names are Raina profile labels. The optional assistant API receives the selected effort as Instant, Light, Medium, High or Ultra. Local replies use the same template engine at all levels.
+
+## AETHER gateway contract
+
+Use a separate trusted HTTPS base URL per world. Configure credentials and provider secrets on the gateway. The UI saves URLs, device identifiers, the broker login and preferences in this browser, never the MT5 password. Use a dedicated device profile. The gateway must authorize every request, support credentialed CORS for the exact app origin, and handle sessions, revocation and rate limits. Only enter a password for a gateway you control.
+
+All actions are POST requests with JSON bodies. See lib/worlds/api.ts for the response fields. The connect action receives the connection form, status returns a fresh snapshot, and disconnect ends the session. Return status Connected, Disconnected or VPS Offline. Status polling runs every 15 seconds while the world is open. Commands must return ok true on acknowledgement. Supply timestamps as Unix milliseconds, money in USD and distance in km.
+
+- FXI expects balance, equity, margin, dayPnl including open exposure, count and trades with unique ids. quote receives pair and returns quote and contract (USD per unit of price movement per lot). order receives a parsed order, lot, limits and unique id. auto starts the bot with limits. stop must disarm automation immediately and close positions if close is true. Implement idempotency, reject stale commands after a stop and enforce all risk rules continuously on the broker side. Do not rely on a browser to supervise live trades. Remote activity can continue after closing the app. Use a sandbox for integration tests.
+- ocr and chart receive image as a data URL. Return text for OCR or trend, breakout, support, resistance, verdict and reason for chart analysis.
+- Car returns lat, lng, speed, fuel, engine, parked and trips. Map display requests OpenStreetMap tiles for the vehicle location. House returns gate, lights, plug and an HTTPS camera URL. command receives command, rules and id. Implement vehicle safety interlocks, geofences, device authorization and background notifications in the gateway. Do not enable physical actions until tested with the device provider.
+- Paper trades simulate fills at the entered price with optional gateway quotes. Offline assumptions are for USD quoted forex and XAUUSD only. Spreads, commissions, slippage and margin are excluded. Paper positions update while FXI is open. Deleting a journal record must not remove it from risk calculations.
+
+Plan prices are illustrative. No payment service or provider gateways are bundled.
+
+FXI only submits live requests when status includes riskEnforced true. Return autoActive to report whether the gateway is running. The stop endpoint must be independent of the web client and take precedence over outstanding starts. Status must reflect manual intervention by the broker. The stored mode is a local selection and is never sufficient evidence of live execution.

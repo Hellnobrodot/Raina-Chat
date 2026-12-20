@@ -294,7 +294,7 @@ function Usage() {
         </div>
         <div className="my-3 h-1 bg-[var(--border)] rounded-full">
           <motion.div
-            className="rounded-full bg-[#2451c6] h-full"
+            className="rounded-full bg-[#0466C8] h-full"
             initial={{ width: 0 }}
             animate={{ width: remaining + "%" }}
             transition={{ duration: 0.55 }}

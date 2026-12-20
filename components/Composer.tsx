@@ -101,10 +101,9 @@ export default function Composer() {
     } as Record<string, string>
   )[r.settings.language];
   return (
-    <div className="w-full mx-auto max-w-[814px] shrink-0 px-5 md:px-6 pt-2 pb-1.5 md:pb-4">
-      {!r.dot && <ModelPicker />}
+    <div className="w-full mx-auto max-w-[814px] shrink-0 px-3 md:px-6 pt-2 pb-1.5 md:pb-4">
       <div
-        className="bg-[var(--paper)] rounded-[30px] border border-[var(--border)] px-1.5 py-1.5 md:p-3 shadow-[0_2px_14px_rgba(0,0,0,.055)] md:shadow-[0_4px_24px_rgba(0,0,0,.07)] focus-within:border-neutral-400"
+        className="bg-[var(--paper)] rounded-[24px] border border-[var(--border)] px-1.5 py-1.5 md:p-3 shadow-[0_2px_14px_rgba(0,0,0,.055)] md:shadow-[0_4px_24px_rgba(0,0,0,.07)] focus-within:border-neutral-400"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -159,16 +158,10 @@ export default function Composer() {
               Your search text will be sent to Wikipedia.
             </small>
           )}
-        <div className="flex items-end gap-0.5 md:contents">
-          <Icon
-            icon={Plus}
-            label="Attach"
-            className="md:hidden!"
-            data-pop
-            onClick={(e) => r.toggle("attach", e)}
-          />
+        <div>
+          {" "}
           <textarea
-            className="w-full min-w-0 block resize-none outline-none! text-[16px] leading-6 min-h-11 max-h-[min(200px,25dvh)] px-1 md:px-2 py-2.5 placeholder:text-center md:placeholder:text-left placeholder:text-[var(--dim)] md:mb-3"
+            className="w-full min-w-0 block resize-none outline-none! text-[16px] leading-6 min-h-11 max-h-[min(200px,25dvh)] px-1 md:px-2 py-2.5 placeholder:text-left md:placeholder:text-left placeholder:text-[var(--dim)] md:mb-3"
             ref={input}
             rows={1}
             aria-label="Message"
@@ -176,13 +169,11 @@ export default function Composer() {
             placeholder={
               listening
                 ? "Listening…"
-                : r.dot
-                  ? "Message Dot"
-                  : r.current?.messages.length
-                    ? "Follow up"
-                    : r.model === 1
-                      ? "Message OPK"
-                      : placeholder.replace("...", "")
+                : r.current?.messages.length
+                  ? "Follow up"
+                  : r.model === 1
+                    ? "Message OPK"
+                    : placeholder.replace("...", "")
             }
             onChange={(e) => r.setDraft(e.target.value)}
             onPaste={(e) => {
@@ -200,14 +191,15 @@ export default function Composer() {
               }
             }}
           />
-          <div className="contents md:flex md:items-center md:gap-1.5">
+          <div className="flex items-center gap-0 md:gap-1.5">
             <Icon
               icon={Plus}
               label="Attach"
-              className="hidden! md:flex! border border-[var(--border)]"
+              className=""
               data-pop
               onClick={(e) => r.toggle("attach", e)}
             />
+            <ModelPicker />
             <button
               aria-label="Tools"
               className="hidden md:flex items-center gap-2 rounded-full px-3 h-9 hover:bg-[var(--soft)] text-sm font-medium"
@@ -217,7 +209,7 @@ export default function Composer() {
               <SlidersHorizontal size={17} />
               Tools
             </button>
-            <div className="hidden md:block grow" />
+            <div className="grow" />
             <Icon
               label={listening ? "Stop listening" : "Dictate"}
               aria-pressed={listening}
@@ -236,7 +228,7 @@ export default function Composer() {
                 } else listen(true);
               }}
               className={
-                "hidden items-center justify-center size-10 rounded-full bg-[#1545f5] text-white hover:opacity-80 " +
+                "hidden items-center justify-center size-10 rounded-full bg-[#0466C8] text-white hover:opacity-80 " +
                 (!r.busy && !draft.trim() && !uploads.length ? "md:flex" : "")
               }
             >
@@ -249,7 +241,7 @@ export default function Composer() {
                 onClick={() => (r.busy ? r.stop() : r.send())}
                 className="flex shrink-0 items-center justify-center size-11 rounded-full"
               >
-                <span className="flex items-center justify-center rounded-full size-10 bg-[#1545f5] transition-transform active:scale-90 text-white">
+                <span className="flex items-center justify-center rounded-full size-10 bg-[#0466C8] transition-transform active:scale-90 text-white">
                   {r.busy ? (
                     <Square size={14} fill="currentColor" />
                   ) : (

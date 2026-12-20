@@ -38,7 +38,7 @@ export const spring = {
 } as const;
 export const tabs = [
   { name: "Home", icon: HouseIcon },
-  { name: "Dot", icon: ChatCircleDotsIcon },
+  { name: "AETHER", icon: ChatCircleDotsIcon },
   { name: "More", icon: CirclesFourIcon },
 ];
 export const shortcuts = [
@@ -46,15 +46,15 @@ export const shortcuts = [
   {
     name: "Projects",
     icon: FolderSimpleIcon,
-    color: "#1545f5",
+    color: "#0466C8",
     path: "projects",
   },
-  { name: "Images", icon: ImagesIcon, color: "#1545f5", path: "images" },
+  { name: "Images", icon: ImagesIcon, color: "#0466C8", path: "images" },
   { name: "Sora", icon: VideoCameraIcon, color: "#7b51cc", path: "sora" },
   {
     name: "OPK Developer",
     icon: TerminalWindowIcon,
-    color: "#265ae5",
+    color: "#0466C8",
     path: "opk",
   },
   {
@@ -72,7 +72,7 @@ export const shortcuts = [
   {
     name: "Explore Rainas",
     icon: SquaresFourIcon,
-    color: "#068fc8",
+    color: "#0466C8",
     path: "explore",
   },
 ];
@@ -129,7 +129,7 @@ export function BottomNav() {
           <I
             size={26}
             className="relative"
-            color={index === i ? "#1545f5" : "#797979"}
+            color={index === i ? "#0466C8" : "#797979"}
             weight={index === i ? "fill" : "bold"}
           />
         </motion.button>

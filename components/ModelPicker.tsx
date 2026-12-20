@@ -30,7 +30,7 @@ export function ModelRows({ mobile = false }: { mobile?: boolean }) {
       </div>
       {mobile && (
         <button
-          className="mt-5 mx-2 flex items-center justify-center rounded-full min-h-14 font-semibold bg-[#1545f5] text-white text-base"
+          className="mt-5 mx-2 flex items-center justify-center rounded-full min-h-14 font-semibold bg-[#0466C8] text-white text-base"
           onClick={() => r.selectModel(choice)}
         >
           Done
@@ -44,90 +44,115 @@ export default function ModelPicker() {
   const r = useRaina(),
     [show, set] = useState(false),
     level = r.settings.effort;
-  const name = ["Raina 6.3", "OPK 6.3"][r.model] || models[r.model].name;
-  const expanded = show || r.model === 1;
+  const name = ["6.3 Raina", "6.3 OPK"][r.model] || models[r.model].name;
   return (
-    <div className="max-w-sm mx-auto mb-1">
-      <div className="flex items-center justify-center">
-        <button
-          data-pop
-          className="flex items-center gap-2 min-h-11 px-2 font-semibold tracking-tight"
-          aria-label={"Select model, " + models[r.model].name}
-          onClick={(e) => r.toggle("models", e)}
-        >
-          <Zap size={19} color="#1545f5" />
-          {name}
-          <ChevronDown size={15} />
-        </button>
+    <div className="min-w-0 text-sm">
+      <button
+        aria-label={"Select model, " + models[r.model].name}
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={() => set(true)}
+        className="flex items-center gap-1 h-11 min-w-0 max-w-full px-1"
+      >
+        <b className="truncate font-semibold">{name}</b>
         {r.model !== 2 && (
-          <button
-            className="min-h-11 px-2 font-medium text-[#1545f5]"
-            aria-label="Response effort"
-            aria-expanded={expanded}
-            onClick={() =>
-              r.model === 1 ? r.prefs({ effort: (level + 1) % 5 }) : set(!show)
-            }
-          >
-            <motion.span
-              key={level}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="block"
-            >
-              {levels[level]}
-            </motion.span>
-          </button>
+          <span className="text-[var(--sub)]">{levels[level]}</span>
         )}
-      </div>
+      </button>
       <AnimatePresence>
-        {expanded && r.model !== 2 && (
+        {show && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 68, opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="px-2"
+            role="dialog"
+            aria-label="Model controls"
+            className="fixed inset-0 z-40 flex flex-col justify-end items-center bg-[color-mix(in_srgb,var(--paper)_42%,transparent)] backdrop-blur-md p-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => set(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") set(false);
+            }}
           >
-            <div className="p-2 rounded-full shadow-lg border border-[var(--border)] bg-[var(--paper)]">
-              <div className="relative h-11 rounded-full">
-                <motion.div
-                  initial={false}
-                  animate={{
-                    width:
-                      "calc(" + level * 25 + "% + " + (44 - level * 11) + "px)",
+            <motion.div
+              initial={{ y: 55 }}
+              animate={{ y: 0 }}
+              transition={{ type: "spring", damping: 28, stiffness: 330 }}
+              className="w-full max-w-sm"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => {
+                if (e.target instanceof HTMLButtonElement) e.preventDefault();
+              }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <Zap />
+                <button
+                  aria-label="Choose model"
+                  data-pop
+                  className="flex items-center min-h-11 gap-2 text-xl font-bold"
+                  onClick={(e) => {
+                    set(false);
+                    r.toggle("models", e);
                   }}
-                  transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                  className="absolute inset-y-0 rounded-full bg-[#1545f5]"
                 >
-                  <div className="absolute right-1 top-1 size-9 rounded-full bg-white shadow" />
-                </motion.div>
-                <div className="absolute inset-x-[18px] inset-y-0 flex items-center justify-between">
-                  {levels.map((l, i) => (
-                    <span
-                      key={l}
-                      className={
-                        "size-2 rounded-full " +
-                        (i < level
-                          ? "bg-white/45"
-                          : i === level
-                            ? "opacity-0"
-                            : "bg-neutral-300")
-                      }
-                    />
-                  ))}
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={4}
-                  step={1}
-                  value={level}
-                  aria-label="Effort"
-                  aria-valuetext={levels[level]}
-                  onChange={(e) => r.prefs({ effort: +e.target.value })}
-                  className="absolute inset-0 size-full opacity-0 cursor-pointer touch-none"
-                />
+                  {name}{" "}
+                  <span className="font-normal text-[var(--sub)]">
+                    {levels[level]}
+                  </span>
+                  <ChevronDown />
+                </button>
+                <button
+                  aria-label="Reset effort"
+                  className="text-xl p-3"
+                  onClick={() => r.prefs({ effort: 2 })}
+                >
+                  ↺
+                </button>
               </div>
-            </div>
+              <div className="p-3 rounded-full shadow-xl bg-[var(--paper)]">
+                <div className="relative h-12 rounded-full">
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      width:
+                        "calc(" +
+                        level * 25 +
+                        "% + " +
+                        (44 - level * 11) +
+                        "px)",
+                    }}
+                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                    className="absolute inset-y-0 rounded-full bg-[#0466C8]"
+                  >
+                    <div className="absolute right-1 top-1 size-10 rounded-full bg-white shadow" />
+                  </motion.div>
+                  <div className="absolute inset-x-[18px] inset-y-0 flex items-center justify-between">
+                    {levels.map((l, i) => (
+                      <span
+                        key={l}
+                        className={
+                          "size-2 rounded-full " +
+                          (i < level
+                            ? "bg-white/45"
+                            : i === level
+                              ? "opacity-0"
+                              : "bg-neutral-300")
+                        }
+                      />
+                    ))}
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={4}
+                    step={1}
+                    value={level}
+                    aria-label="Effort"
+                    aria-valuetext={levels[level]}
+                    onChange={(e) => r.prefs({ effort: +e.target.value })}
+                    className="absolute inset-0 size-full opacity-0 cursor-pointer touch-none"
+                  />
+                </div>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -80,12 +80,6 @@ export const suggestions = [
 ];
 export const assistants = [
   {
-    name: "Dot",
-    cat: "Productivity",
-    icon: MessageCircle,
-    desc: "A personal chat for plans, notes and everyday tasks.",
-  },
-  {
     name: "Writing Partner",
     cat: "Writing",
     icon: PenLine,
@@ -209,7 +203,7 @@ export const defaultSettings = {
   theme: "White",
   language: "English",
   font: 15,
-  accent: "#1545f5",
+  accent: "#0466C8",
   effort: 2,
   nickname: "Alex",
   email: "",

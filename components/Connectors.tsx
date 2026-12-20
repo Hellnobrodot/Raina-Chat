@@ -76,9 +76,9 @@ export default function Connectors({ tools = false }: { tools?: boolean }) {
                     className="size-11 object-contain bg-white p-1.5 rounded-xl"
                   />
                   {active ? (
-                    <Check color="#1545f5" />
+                    <Check color="#0466C8" />
                   ) : (
-                    <Plus color="#1545f5" />
+                    <Plus color="#0466C8" />
                   )}
                 </span>
                 <strong className="text-[15px] font-semibold">{name}</strong>
@@ -92,7 +92,7 @@ export default function Connectors({ tools = false }: { tools?: boolean }) {
                   animate={{ opacity: 1 }}
                   className="flex flex-col text-sm"
                 >
-                  <label className="cursor-pointer rounded-full bg-[#1545f5] text-white p-3 text-center">
+                  <label className="cursor-pointer rounded-full bg-[#0466C8] text-white p-3 text-center">
                     Import files
                     <input
                       hidden
@@ -135,7 +135,7 @@ export default function Connectors({ tools = false }: { tools?: boolean }) {
               className={tile + " text-[15px] font-medium"}
             >
               <Surface />
-              <span className="flex justify-between w-full text-[#1545f5]">
+              <span className="flex justify-between w-full text-[#0466C8]">
                 <I />
                 {on ? <Check /> : <Plus />}
               </span>

@@ -82,6 +82,7 @@ test("OPK keeps the current conversation and draft", async ({ page }) => {
   const draft = page.getByRole("textbox", { name: "Message" });
   await draft.fill("Show me the JavaScript");
   await button(page, "Select model, Raina").click();
+  await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
   await expect(button(page, "Select model, OPK Developer")).toBeVisible();
   await expect(draft).toHaveValue("Show me the JavaScript");
@@ -93,6 +94,7 @@ test("OPK keeps the current conversation and draft", async ({ page }) => {
 test("mobile model sheet applies selection after Done", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, "Select model, Raina").click();
+  await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
   await button(page, "Done").click();
   await expect(button(page, "Select model, OPK Developer")).toBeVisible();
@@ -170,7 +172,7 @@ test("mobile attachments, provider search and royal blue send", async ({
   await page.getByLabel("Message", { exact: true }).fill("Test");
   await expect(button(page, "Send message").locator("span")).toHaveCSS(
     "background-color",
-    "rgb(21, 69, 245)",
+    "rgb(4, 102, 200)",
   );
   await button(page, "Attach").click();
   for (const label of ["Camera", "Photos", "Files", "Plugins"])
@@ -190,12 +192,46 @@ test("mobile attachments, provider search and royal blue send", async ({
 test("OPK effort stays by the composer and persists", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await button(page, "Select model, Raina").click();
+  await button(page, "Choose model").click();
   await button(page, "OPK Developer").click();
   await button(page, "Done").click();
+  await button(page, "Select model, OPK Developer").click();
   const range = page.getByRole("slider", { name: "Effort" });
   await range.press("End");
   await expect(range).toHaveAttribute("aria-valuetext", "Ultra");
   expect((await range.boundingBox())!.y).toBeGreaterThan(400);
   await page.reload();
+  await button(page, "Select model, OPK Developer").click();
   await expect(range).toHaveValue("4");
+});
+test("Aether and paper risk", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.locator("header").getByText("AETHER").click();
+  await page.getByText("FXI", { exact: true }).click();
+  await page
+    .getByPlaceholder(/BUY XAUUSD/)
+    .fill("BUY XAUUSD 2650 SL 2640 TP 2670");
+  await expect(page.getByText(/Risk \$10.00/)).toBeVisible();
+  await page.getByLabel("Lots", { exact: true }).fill("0.5");
+  await expect(page.getByText(/Blocked: 0.5/)).toBeVisible();
+  await page.getByText("STOP ALL TRADING NOW").click();
+  await expect(page.getByText("Local orders disabled")).toBeVisible();
+});
+test("plan switching and other worlds", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "Toggle sidebar").click();
+  await button(page, "Settings").click();
+  await button(page, "Upgrade to Raina Pro").click();
+  await button(page, "Enterprise").click();
+  await expect(page.getByText("Raina Enterprise")).toBeVisible();
+  await button(page, "Close").click();
+  await page.locator("header").getByText("AETHER").click();
+  for (const world of ["Car", "House", "Journal"]) {
+    await page.getByText(world, { exact: true }).click();
+    await expect(button(page, "All worlds")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await button(page, "All worlds").click();
+  }
 });

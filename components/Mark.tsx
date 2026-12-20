@@ -4,7 +4,7 @@ export function Mark() {
     <motion.svg
       aria-hidden
       viewBox="0 0 100 130"
-      className="mx-auto w-12 md:w-16 mb-5 fill-[#1545f5]"
+      className="mx-auto w-12 md:w-16 mb-5 fill-[#0466C8]"
       whileHover={{ rotate: 7 }}
       whileTap={{ scale: 0.88 }}
     >
@@ -47,7 +47,7 @@ export function ArchArt() {
         fill="#ffb544"
         d="M90 17C121-4 150 27 135 53C118 85 150 89 133 111H61C28 85 54 75 49 52C45 30 63 22 90 17Z"
       />
-      <path fill="#1545f5" d="M60 110V83a28 28 0 0 1 56 0v27Z" />
+      <path fill="#0466C8" d="M60 110V83a28 28 0 0 1 56 0v27Z" />
     </motion.svg>
   );
 }

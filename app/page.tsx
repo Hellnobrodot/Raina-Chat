@@ -1,4 +1,5 @@
 "use client";
+import Aether from "@/components/Aether";
 import { useRef, useEffect } from "react";
 import {
   animate,
@@ -48,7 +49,13 @@ function Screen() {
     end: boolean,
     cancel = false,
   ) {
-    if (r.modal || r.pop || innerWidth >= 1024) cancel = true;
+    if (
+      (r.dot && !r.drawer && !r.hub) ||
+      r.modal ||
+      r.pop ||
+      innerWidth >= 1024
+    )
+      cancel = true;
     if (!gesture.current && !cancel) {
       if (Math.abs(dy) > Math.abs(dx)) gesture.current = "ignore";
       else if (Math.abs(dx) > 3)
@@ -112,7 +119,7 @@ function Screen() {
     window.addEventListener("raina-pan", native);
     return () => window.removeEventListener("raina-pan", native);
   });
-  const name = r.hub ? "more" : r.dot ? "dot" : r.isHome ? "home" : r.page;
+  const name = r.hub ? "more" : r.dot ? "aether" : r.isHome ? "home" : r.page;
   return (
     <motion.div
       className="fixed inset-x-0 flex overflow-hidden"
@@ -187,7 +194,9 @@ function Screen() {
               ) : (
                 <>
                   <TopBar />
-                  {r.isHome ? (
+                  {r.dot ? (
+                    <Aether />
+                  ) : r.isHome ? (
                     <Chat />
                   ) : (
                     <div className="touch-pan-y overflow-y-auto flex-1 min-h-0">

@@ -296,7 +296,7 @@ export default function SettingsModal() {
                         name === "Account" ? s.nickname : "",
                         desc,
                         I,
-                        name.startsWith("Upgrade") ? "text-[#1545f5]" : "",
+                        name.startsWith("Upgrade") ? "text-[#0466C8]" : "",
                       ),
                     )}
                   </Group>
@@ -459,7 +459,7 @@ export default function SettingsModal() {
           )}
           {t === "Privacy center" && (
             <>
-              <ShieldEllipsis size={48} color="#1545f5" />
+              <ShieldEllipsis size={48} color="#0466C8" />
               <h1 className="text-[29px]! mt-4 mb-3">Privacy center</h1>
               <p className="text-[var(--sub)] mb-7">
                 Clear answers about privacy. Simple ways to stay in control.
