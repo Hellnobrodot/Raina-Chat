@@ -11,7 +11,7 @@
     --active: #dfe3e7;
     --accent: #0466c8;
     --border: #e8e8e8;
-    --chat-size: 15px;
+    --chat-size: 14px;
     --shadow: 0 4px 18px #0000000d;
   }
   :root[data-theme="Dark"] {

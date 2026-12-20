@@ -222,6 +222,7 @@ test("Aether and paper risk", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await button(page, "AETHER").click();
   await page.getByText("FXI", { exact: true }).click();
+  await button(page, "Signal reader").click();
   await page
     .getByPlaceholder(/BUY XAUUSD/)
     .fill("BUY XAUUSD 2650 SL 2640 TP 2670");

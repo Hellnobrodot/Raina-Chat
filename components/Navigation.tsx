@@ -152,7 +152,7 @@ function Shortcut({
   return (
     <motion.button
       layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         layout: spring,

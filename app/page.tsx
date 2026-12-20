@@ -31,7 +31,7 @@ function Screen() {
   const previous = useRef(index);
   function snap() {
     pan.stop();
-    animate(pan, 0, {
+    animate(pan, -index * (rail.current?.clientWidth || innerWidth), {
       type: "spring",
       stiffness: 480,
       damping: 42,
@@ -44,16 +44,25 @@ function Screen() {
     if (old === index) return;
     if (reduced || innerWidth >= 768 || Math.abs(old - index) > 1) {
       pan.stop();
-      pan.set(0);
+      pan.set(-index * (rail.current?.clientWidth || innerWidth));
       previewTab(-1);
       return;
     }
     previewTab(old);
-    pan.set(
-      pan.get() + (index - old) * (rail.current?.clientWidth || innerWidth),
-    );
     snap();
   }, [index]);
+  useLayoutEffect(() => {
+    const element = rail.current!;
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === element.clientWidth) return;
+      width = element.clientWidth;
+      pan.jump(-previous.current * width);
+      previewTab(-1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [pan]);
   function settle(open: boolean) {
     return animate(
       progress,
@@ -114,8 +123,11 @@ function Screen() {
         if (target >= 0 && target <= 2) {
           pan.stop();
           previewTab(target);
-          pan.set(Math.sign(dx) * Math.min(innerWidth, Math.abs(dx)));
-        } else pan.set(0);
+          pan.set(
+            -index * innerWidth +
+              Math.sign(dx) * Math.min(innerWidth, Math.abs(dx)),
+          );
+        } else pan.set(-index * (rail.current?.clientWidth || innerWidth));
       }
       return;
     }
@@ -219,7 +231,7 @@ function Screen() {
                 aria-hidden={tab !== index}
                 className="absolute inset-0 flex flex-col min-w-0 overflow-hidden bg-[var(--paper)]"
                 style={{
-                  transform: "translateX(" + (tab - index) * 100 + "%)",
+                  transform: "translateX(" + tab * 100 + "%)",
                 }}
               >
                 {tab === 2 ? (

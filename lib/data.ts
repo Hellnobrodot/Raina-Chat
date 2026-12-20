@@ -202,7 +202,8 @@ export const initialChats: Chat[] = [
 export const defaultSettings = {
   theme: "White",
   language: "English",
-  font: 15,
+  compactReplies: true,
+  font: 14,
   accent: "#0466C8",
   effort: 2,
   start: "Last used",

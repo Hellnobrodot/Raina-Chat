@@ -23,6 +23,7 @@ export type Snapshot = {
   fuel?: number;
   speed?: number;
   engine?: boolean;
+  locked?: boolean;
   parked?: string;
   trips?: { distance: number; time: string }[];
   gate?: boolean;

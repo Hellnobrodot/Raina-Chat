@@ -40,7 +40,16 @@ export function useWorkspace() {
     [tab, setTab] = useState("General");
   const settingsParent = useRef(false);
   const [settingsPath, setSettingsPath] = useState<string[]>([]);
-  const [worldIndex, setWorldIndex] = useState(-1);
+  const [worldIndex, changeWorld] = useState(-1);
+  const [worldPath, setWorldPath] = useState<string[]>([]);
+  const worldPage = worldPath.at(-1) || "";
+  function setWorldPage(page: string) {
+    setWorldPath((path) => (page ? [...path, page] : []));
+  }
+  function setWorldIndex(index: number) {
+    setWorldPage("");
+    changeWorld(index);
+  }
   const [tempSheet, setTempSheet] = useState(false);
   const [, recheckLayers] = useState(0);
   const [modelSheet, setModelSheet] = useState(false);
@@ -220,7 +229,8 @@ export function useWorkspace() {
       setCanvas(false);
       return;
     }
-    if (dot && !hub && worldIndex >= 0) setWorldIndex(-1);
+    if (dot && !hub && worldIndex >= 0)
+      worldPage ? setWorldPath((path) => path.slice(0, -1)) : setWorldIndex(-1);
   }
   useLayoutEffect(() => {
     if (!ready) return;
@@ -369,6 +379,10 @@ export function useWorkspace() {
     try {
       const raw = localStorage.getItem(key);
       if (raw) db = JSON.parse(raw);
+      if (!db.settings.compactReplies) {
+        if (db.settings.font === 15) db.settings.font = 14;
+        db.settings.compactReplies = true;
+      }
       if (db.settings.theme === "Light Blue") {
         db.settings.theme = "White";
         db.settings.accent = "#0466C8";
@@ -710,6 +724,8 @@ export function useWorkspace() {
     backScreen,
     settingsPath,
     setSettingsPath,
+    worldPage,
+    setWorldPage,
     worldIndex,
     setWorldIndex,
     setTempSheet,

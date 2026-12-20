@@ -1,3 +1,21 @@
+import { Tile, Activity, Switch, Turntable } from "./WorldUI";
+import {
+  Settings2,
+  Route,
+  MapPin,
+  Lock,
+  Power,
+  Volume2,
+  Lightbulb,
+  Plug,
+  DoorOpen,
+  ChartColumn,
+  Camera,
+  Bell,
+  Gauge,
+  Fuel,
+  FlaskConical,
+} from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
@@ -14,6 +32,10 @@ export default function Aether() {
     i = r.worldIndex,
     set = r.setWorldIndex,
     reduce = useReducedMotion();
+  const page = r.worldPage;
+  useEffect(() => {
+    document.querySelector(".world")?.scrollTo(0, 0);
+  }, [page]);
   const skip = useRef(false);
   const [history, save] = useSaved<Trade[]>("journal", []);
   return (
@@ -30,8 +52,8 @@ export default function Aether() {
       />
       <motion.div
         className="mx-auto max-w-2xl px-4 pb-10"
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={i < 0 ? false : { x: 32 }}
+        animate={{ x: 0 }}
         onPointerDownCapture={(e) => {
           skip.current = !!(e.target as Element).closest(
             "input,textarea,[data-swipe]",
@@ -41,12 +63,12 @@ export default function Aether() {
           if (i < 0 || skip.current) return;
           if ((e.target as Element)?.closest?.("input,textarea,[data-swipe]"))
             return;
+          if (page || (p.offset.x > 0 && p.point.x - p.offset.x < 48)) {
+            if (p.offset.x > 75 && Math.abs(p.offset.y) < 45) r.backScreen();
+            return;
+          }
           if (Math.abs(p.offset.x) > 85 && Math.abs(p.offset.y) < 45)
-            set(
-              p.offset.x > 0 && p.point.x - p.offset.x < 48
-                ? -1
-                : Math.max(-1, Math.min(3, i - Math.sign(p.offset.x))),
-            );
+            set(Math.max(-1, Math.min(3, i - Math.sign(p.offset.x))));
         }}
       >
         {i < 0 ? (
@@ -65,7 +87,7 @@ export default function Aether() {
                 <motion.button
                   key={n}
                   whileTap={{ scale: 0.95 }}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: j * 0.055, type: "spring" }}
                   onClick={() => set(j)}
@@ -87,7 +109,7 @@ export default function Aether() {
                         "Forex intelligence",
                         "Vehicle & trips",
                         "Smart home",
-                        "Trades & insights",
+                        "Notes & insights",
                       ][j]
                     }
                   </small>
@@ -98,10 +120,23 @@ export default function Aether() {
         ) : (
           <>
             <div className="flex items-center gap-4 py-3">
-              <button aria-label="All worlds" onClick={() => set(-1)}>
+              <button
+                className="round"
+                aria-label={page ? "Back" : "All worlds"}
+                onClick={r.backScreen}
+              >
                 <ArrowLeft />
               </button>
-              <h2>{worlds[i]}</h2>
+              <h2 className="flex-1">{page || worlds[i]}</h2>
+              {!page && i !== 3 && (
+                <button
+                  className="round"
+                  aria-label="Gateway settings"
+                  onClick={() => r.setWorldPage("Connection")}
+                >
+                  <Settings2 size={20} />
+                </button>
+              )}
             </div>
             {i === 3 ? (
               <Journal trades={history} save={save} />
@@ -123,6 +158,7 @@ function Device({
   history: Trade[];
   save: (t: Trade[]) => void;
 }) {
+  const { worldPage: page, setWorldPage: go } = useRaina();
   const [cfg, update] = useSaved<Record<string, string>>(worlds[i], {}),
     [url, link] = useSaved(worlds[i] + "url", ""),
     [state, status] = useState<Snapshot>(),
@@ -178,6 +214,15 @@ function Device({
   const live = state?.status === "Connected" ? state : undefined;
   return (
     <>
+      {!page && (
+        <button className="connection" onClick={() => go("Connection")}>
+          <span className={live ? "connected" : ""} />
+          {state?.status || "Disconnected"} ·{" "}
+          {live
+            ? "Manage connection"
+            : "Connect " + ["MT5", "tracker", "home"][i]}
+        </button>
+      )}
       {!i && (
         <Forex
           url={url}
@@ -187,79 +232,87 @@ function Device({
           refresh={() => refresh()}
         />
       )}
-      <motion.div
-        className="glass"
-        onPanEnd={(_, p) => {
-          if (url && p.offset.y > 75) refresh();
-        }}
-      >
-        <div className="flex justify-between items-center">
-          <b>
-            <span style={{ color: live ? "green" : "red" }}>● </span>
-            {state?.status || "Disconnected"} {live && ping + " ms"}
-          </b>
-          {url && (
-            <button aria-label="Refresh" onClick={() => refresh()}>
-              <RefreshCw />
-            </button>
-          )}
-        </div>
-        {!live && <p>Connect to see live data</p>}
-        {url ? (
-          <button
-            onClick={async () => {
-              const old = url;
-              generation.current++;
-              link("");
-              status(undefined);
-              try {
-                await request(old, "disconnect");
-              } catch {
-                say("Disconnected locally. Check your remote session.");
-              }
-            }}
-          >
-            Disconnect
-          </button>
-        ) : (
-          <details>
-            <summary>Connect {["MT5", "tracker", "home"][i]}</summary>
-            {[
-              "url",
-              ...[
-                ["Broker", "Login", "Server"],
-                ["Device ID", "SIM number"],
-                ["Gate ID", "Lights ID", "Plug ID", "Camera ID"],
-              ][i],
-            ].map((k) => (
-              <label key={k}>
-                {k === "url" ? "Trusted HTTPS gateway" : k}
-                <input
-                  value={cfg[k] || ""}
-                  onChange={(e) => update({ ...cfg, [k]: e.target.value })}
-                />
-              </label>
-            ))}
-            {!i && (
-              <label>
-                MT5 password
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={pass}
-                  onChange={(e) => pw(e.target.value)}
-                />
-              </label>
+      {page === "Connection" && (
+        <motion.div
+          className="glass"
+          onPanEnd={(_, p) => {
+            if (url && p.offset.y > 75) refresh();
+          }}
+        >
+          <div className="flex justify-between items-center">
+            <b>
+              <span style={{ color: live ? "green" : "red" }}>● </span>
+              {state?.status || "Disconnected"} {live && ping + " ms"}
+            </b>
+            {url && (
+              <button aria-label="Refresh" onClick={() => refresh()}>
+                <RefreshCw />
+              </button>
             )}
-            <button className="primary" onClick={() => refresh(true)}>
-              Connect and test
+          </div>
+          {!live && <p>Connect to see live data</p>}
+          {url ? (
+            <button
+              onClick={async () => {
+                const old = url;
+                generation.current++;
+                link("");
+                status(undefined);
+                try {
+                  await request(old, "disconnect");
+                } catch {
+                  say("Disconnected locally. Check your remote session.");
+                }
+              }}
+            >
+              Disconnect
             </button>
-          </details>
-        )}
-        {msg && <p role="alert">{msg}</p>}
-      </motion.div>
+          ) : (
+            <div>
+              <b>Connect {["MT5", "tracker", "home"][i]}</b>
+              {[
+                "url",
+                ...[
+                  ["Broker", "Login", "Server"],
+                  ["Device ID", "SIM number"],
+                  ["Gate ID", "Lights ID", "Plug ID", "Camera ID"],
+                ][i],
+              ].map((k) => (
+                <label key={k}>
+                  {k === "url" ? "Trusted HTTPS gateway" : k}
+                  <input
+                    value={cfg[k] || ""}
+                    onChange={(e) => update({ ...cfg, [k]: e.target.value })}
+                  />
+                </label>
+              ))}
+              {!i && (
+                <label>
+                  MT5 password
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={pass}
+                    onChange={(e) => pw(e.target.value)}
+                  />
+                </label>
+              )}
+              <button className="primary" onClick={() => refresh(true)}>
+                Connect and test
+              </button>
+            </div>
+          )}
+          {msg && <p role="alert">{msg}</p>}
+        </motion.div>
+      )}
       {!!i && (
-        <Remote car={i === 1} live={live} url={url} refresh={() => refresh()} />
+        <Remote
+          key={url}
+          car={i === 1}
+          live={live}
+          url={url}
+          refresh={() => refresh()}
+        />
       )}
     </>
   );
@@ -275,6 +328,16 @@ function Remote({
   url: string;
   refresh: () => void;
 }) {
+  const { worldPage: page, setWorldPage: go } = useRaina();
+  const [pending, wait] = useState(false);
+  const [samples, record] = useSaved<number[]>("gateDemo", []);
+  const [events, log] = useSaved<number[]>("gate:" + url, []);
+  const last = useRef<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!car && last.current === false && live?.gate === true)
+      log((old) => [Date.now(), ...old]);
+    last.current = live?.gate;
+  }, [live]);
   const [spoken, speak] = useState("");
   const [message, set] = useState(""),
     [demo, toggle] = useSaved(car ? "demoCar" : "demoHome", false),
@@ -289,7 +352,10 @@ function Remote({
     {},
   );
   async function action(command: string) {
+    if (pending) return;
     if (!live && demo) {
+      if (command === "Open gate" && !sim[command])
+        record((old) => [Date.now(), ...old]);
       const opposite = [
         "Lock",
         "Unlock",
@@ -315,6 +381,8 @@ function Remote({
     )
       return;
     try {
+      wait(true);
+      set("");
       const result = await request(url, "command", {
         command,
         rules,
@@ -322,9 +390,11 @@ function Remote({
       });
       if (result.ok !== true) throw Error("Unconfirmed");
       set("Command acknowledged");
-      refresh();
+      await refresh();
     } catch {
       set("Command unconfirmed. Check the device.");
+    } finally {
+      wait(false);
     }
   }
   const [tripCache, cache] = useSaved<Snapshot["trips"]>("trips", []);
@@ -357,127 +427,229 @@ function Remote({
   }
   const lat = live?.lat,
     lng = live?.lng;
+  const simulation = !live && demo;
+  const openings = simulation ? samples : events;
+  const controls = car
+    ? ([
+        ["Doors locked", Lock, "Lock", "Unlock", live?.locked],
+        ["Engine", Power, "Start engine", "Stop engine", live?.engine],
+      ] as const)
+    : ([
+        ["Front gate", DoorOpen, "Open gate", "Close gate", live?.gate],
+        ["Lighting", Lightbulb, "Lights on", "Lights off", live?.lights],
+        ["Smart plug", Plug, "Plug on", "Plug off", live?.plug],
+      ] as const);
+  const trips = live?.trips || tripCache || [];
   return (
     <>
-      <div className="glass">
-        {!live && (
-          <label>
-            <input
-              type="checkbox"
-              checked={demo}
-              onChange={() => toggle(!demo)}
-            />{" "}
-            Local simulation
-          </label>
-        )}
-        {car && live && (
-          <>
-            <p>
-              {live.speed ?? "—"} km/h · Fuel {live.fuel ?? "—"}% · Engine{" "}
-              {live.engine == null ? "—" : live.engine ? "On" : "Off"}
-            </p>
-            {lat != null && lng != null && (
-              <iframe
-                title="Vehicle location"
-                className="rounded-2xl w-full h-52"
-                src={
-                  "https://www.openstreetmap.org/export/embed.html?bbox=" +
-                  [lng - 0.01, lat - 0.01, lng + 0.01, lat + 0.01].join(",") +
-                  "&marker=" +
-                  lat +
-                  "," +
-                  lng
+      {!page && (
+        <>
+          {car ? (
+            <>
+              <Turntable />
+              <div className="tiles">
+                <Tile
+                  title="Location"
+                  icon={MapPin}
+                  value={live?.parked || "Parking & map"}
+                />
+                <Tile
+                  title="Trips"
+                  icon={Route}
+                  value={trips.length + " recorded"}
+                />
+              </div>
+              <div className="readings">
+                <Gauge size={18} />
+                {live?.speed ?? "—"} km/h <Fuel size={18} />
+                {live?.fuel ?? "—"}% fuel
+              </div>
+            </>
+          ) : (
+            <button
+              className="cover house"
+              onClick={() => go("Gate activity")}
+              aria-label="View gate openings"
+            >
+              <small>{simulation ? "Simulation" : "Recorded today"}</small>
+              <strong>
+                {
+                  openings.filter(
+                    (t) =>
+                      new Date(t).toDateString() === new Date().toDateString(),
+                  ).length
                 }
+              </strong>
+              Gate openings
+            </button>
+          )}
+          <section className="glass">
+            {!live && (
+              <Switch
+                icon={FlaskConical}
+                label="Local simulation"
+                on={demo}
+                change={() => {
+                  toggle(!demo);
+                  set("");
+                }}
               />
             )}
-            Last parked · {live.parked || "—"}
-          </>
-        )}
-        {!car && live && (
-          <>
-            {(["gate", "lights", "plug"] as const).map((k) => (
-              <p key={k}>
-                {k} ·{" "}
-                {live[k] == null
-                  ? "—"
-                  : live[k]
-                    ? k === "gate"
-                      ? "Open"
-                      : "On"
-                    : k === "gate"
-                      ? "Closed"
-                      : "Off"}
-              </p>
-            ))}
-            {live.camera?.startsWith("https://") && (
-              <img alt="CCTV snapshot" src={live.camera} />
+            {controls.map(([label, Icon, yes, no, value]) =>
+              live && value == null ? (
+                <div key={yes}>
+                  <small>{label} · State unknown</small>
+                  {[yes, no].map((n) => (
+                    <button
+                      key={n}
+                      disabled={pending}
+                      onClick={() => action(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Switch
+                  key={yes}
+                  icon={Icon}
+                  label={label}
+                  disabled={pending || (!live && !demo)}
+                  on={simulation ? !!sim[yes] : !!value}
+                  change={() =>
+                    action((simulation ? sim[yes] : value) ? no : yes)
+                  }
+                />
+              ),
             )}
-          </>
-        )}
-        <div className="grid grid-cols-2 gap-2">
-          {(car
-            ? ["Lock", "Unlock", "Start engine", "Stop engine", "Honk"]
-            : [
-                "Open gate",
-                "Close gate",
-                "Lights on",
-                "Lights off",
-                "Plug on",
-                "Plug off",
-              ]
-          ).map((n) => (
-            <motion.button
-              whileTap={{ scale: 0.94 }}
-              className="pill"
-              disabled={!live && !demo}
-              key={n}
-              onClick={() => action(n)}
-            >
-              {n}
-              {demo && !live && sim[n] ? " ✓" : ""}
-            </motion.button>
-          ))}
-        </div>
-        {message}
-      </div>
-      <div className="glass">
-        <b>
-          {car
-            ? "Movement after 23:00 & exit alerts"
-            : "Night gate alert & 500 m arrival"}
-        </b>
-        {(car
-          ? ["City", "Call number"]
-          : ["Home latitude", "Home longitude"]
-        ).map((k) => (
-          <label key={k}>
-            {k}
-            <input
-              value={rules[k] || ""}
-              onChange={(e) => change({ ...rules, [k]: e.target.value })}
+            {car && (
+              <button
+                disabled={pending || (!live && !demo)}
+                onClick={() => action("Honk")}
+                className="readings"
+              >
+                <Volume2 size={18} />
+                Honk
+              </button>
+            )}
+          </section>
+          <div className="tiles">
+            {!car && (
+              <>
+                <Tile
+                  title="Gate activity"
+                  value="Daily & weekly"
+                  icon={ChartColumn}
+                />
+                <Tile title="Security" value="Camera snapshot" icon={Camera} />
+              </>
+            )}
+            <Tile
+              title="Automation"
+              value={car ? "Movement alerts" : "Arrival & alerts"}
+              icon={Bell}
             />
-          </label>
-        ))}
-        <p>Requires gateway location monitoring and alert delivery.</p>
-        <button
-          disabled={!live}
-          onClick={() =>
-            action(
-              car
-                ? "Enable night movement calls and city exit push"
-                : "Enable night gate alerts and arrival lights and gate",
-            )
-          }
-        >
-          Enable automation
-        </button>
-        <button disabled={!live} onClick={() => action("Disable automation")}>
-          Disable
-        </button>
-      </div>
-      {car && (
+            <Tile
+              title="Connection"
+              value={live ? "Connected" : "Set up gateway"}
+              icon={Settings2}
+            />
+          </div>
+        </>
+      )}
+      {page === "Gate activity" && (
+        <>
+          <Activity
+            label={(simulation ? "Simulated" : "Observed") + " gate openings"}
+            rows={openings.map((time) => ({ time, pnl: 1 }))}
+          />
+          <section className="glass">
+            <b>Opening history</b>
+            <small>
+              {simulation
+                ? "Local simulation only"
+                : "Counts closed-to-open changes while House is open. Short openings between 15-second checks may be missed."}
+            </small>
+            {openings.slice(0, 50).map((t) => (
+              <p key={t}>{new Date(t).toLocaleString()}</p>
+            ))}
+          </section>
+        </>
+      )}
+      {page === "Location" && (
         <div className="glass">
-          <b>Trip history</b>
+          {!live && "Connect a tracker to view your vehicle."}
+          {lat != null && lng != null && (
+            <iframe
+              title="Vehicle location"
+              className="rounded-2xl w-full h-52"
+              src={
+                "https://www.openstreetmap.org/export/embed.html?bbox=" +
+                [lng - 0.01, lat - 0.01, lng + 0.01, lat + 0.01].join(",") +
+                "&marker=" +
+                lat +
+                "," +
+                lng
+              }
+            />
+          )}
+          {live && <>Last parked · {live.parked || "—"}</>}
+        </div>
+      )}
+      {page === "Security" && (
+        <div className="glass">
+          {live?.camera?.startsWith("https://") ? (
+            <img alt="CCTV snapshot" src={live.camera} />
+          ) : (
+            "No camera snapshot available."
+          )}
+        </div>
+      )}
+      {message && <p role="status">{message}</p>}
+      {page === "Automation" && (
+        <div className="glass">
+          <b>
+            {car
+              ? "Movement after 23:00 & exit alerts"
+              : "Night gate alert & 500 m arrival"}
+          </b>
+          {(car
+            ? ["City", "Call number"]
+            : ["Home latitude", "Home longitude"]
+          ).map((k) => (
+            <label key={k}>
+              {k}
+              <input
+                value={rules[k] || ""}
+                onChange={(e) => change({ ...rules, [k]: e.target.value })}
+              />
+            </label>
+          ))}
+          <p>Requires gateway location monitoring and alert delivery.</p>
+          <button
+            disabled={!live}
+            onClick={() =>
+              action(
+                car
+                  ? "Enable night movement calls and city exit push"
+                  : "Enable night gate alerts and arrival lights and gate",
+              )
+            }
+          >
+            Enable automation
+          </button>
+          <button disabled={!live} onClick={() => action("Disable automation")}>
+            Disable
+          </button>
+        </div>
+      )}
+      {page === "Trips" && (
+        <div className="glass">
+          <b>
+            Trip history ·{" "}
+            {trips.reduce((a, t) => a + t.distance, 0).toFixed(1)} km
+          </b>
+          {!trips.length && <small>No trips recorded yet</small>}
           {!live && !!tripCache?.length && <small>Last synced trips</small>}
           {(live?.trips || tripCache)?.map((t, j) => (
             <p key={j}>

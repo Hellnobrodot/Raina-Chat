@@ -1,6 +1,7 @@
 import { InstallProvider } from "@/components/Install";
 import "@fontsource-variable/inter/index.css";
 import "./globals.css";
+import "./aether.css";
 export const metadata = {
   manifest: "/manifest.webmanifest",
   title: "Raina - Your AI Assistant",
