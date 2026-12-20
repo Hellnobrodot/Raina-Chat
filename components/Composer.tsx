@@ -34,6 +34,22 @@ type Recognition = {
 export default function Composer() {
   const r = useRaina(),
     { draft, data, uploads, input, pop, voice } = r;
+  const last = r.current?.messages.at(-1);
+  const prediction = openPrediction();
+  function openPrediction() {
+    if (
+      !r.settings.predictions ||
+      draft ||
+      r.busy ||
+      last?.role !== "assistant"
+    )
+      return "";
+    return last.text.includes("```")
+      ? "Explain this code step by step"
+      : last.text.includes("|")
+        ? "Summarize the key points"
+        : "Can you give me an example?";
+  }
   const file = useRef<HTMLInputElement>(null),
     photo = useRef<HTMLInputElement>(null),
     camera = useRef<HTMLInputElement>(null);
@@ -151,7 +167,7 @@ export default function Composer() {
                 <X />
               </button>
             ))}
-            {data.tools.map((name) => (
+            {(r.privateChat ? [] : data.tools).map((name) => (
               <button key={name} onClick={() => r.tool(name)}>
                 {name}
                 <X />
@@ -190,19 +206,26 @@ export default function Composer() {
             aria-label="Message"
             value={draft}
             placeholder={
-              listening
-                ? "Listening…"
-                : r.current?.messages.length
-                  ? "Follow up"
-                  : r.model === 1
-                    ? "Message OPK"
-                    : placeholder.replace("...", "")
+              open && prediction
+                ? prediction
+                : listening
+                  ? "Listening…"
+                  : r.current?.messages.length
+                    ? "Follow up"
+                    : r.model === 1
+                      ? "Message OPK"
+                      : placeholder.replace("...", "")
             }
             onChange={(e) => r.setDraft(e.target.value)}
             onPaste={(e) => {
               if (e.clipboardData.files.length) r.attach(e.clipboardData.files);
             }}
             onKeyDown={(e) => {
+              if (prediction && e.key === " " && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                r.setDraft(prediction);
+                return;
+              }
               if (
                 e.key === "Enter" &&
                 !e.shiftKey &&

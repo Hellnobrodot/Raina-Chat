@@ -1,13 +1,11 @@
 "use client";
 import Aether from "@/components/Aether";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import {
   animate,
   motion,
   MotionConfig,
-  AnimatePresence,
   useMotionValue,
-  useSpring,
   useReducedMotion,
 } from "motion/react";
 import { Context, useWorkspace, useRaina } from "@/lib/store";
@@ -24,10 +22,36 @@ function Screen() {
     suppress = useRef(0),
     gesture = useRef(""),
     progress = useMotionValue(0),
-    direction = useRef(1);
-  const offset = useMotionValue(0),
-    pan = useSpring(offset, { stiffness: 520, damping: 42 }),
+    rail = useRef<HTMLDivElement>(null);
+  const pan = useMotionValue(0),
     reduced = useReducedMotion();
+  const [preview, previewTab] = useState(-1);
+  const previous = useRef(index);
+  function snap() {
+    pan.stop();
+    animate(pan, 0, {
+      type: "spring",
+      stiffness: 480,
+      damping: 42,
+      onComplete: () => previewTab(-1),
+    });
+  }
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = index;
+    if (old === index) return;
+    if (reduced || innerWidth >= 768 || Math.abs(old - index) > 1) {
+      pan.stop();
+      pan.set(0);
+      previewTab(-1);
+      return;
+    }
+    previewTab(old);
+    pan.set(
+      pan.get() + (index - old) * (rail.current?.clientWidth || innerWidth),
+    );
+    snap();
+  }, [index]);
   function settle(open: boolean) {
     return animate(
       progress,
@@ -50,7 +74,10 @@ function Screen() {
     cancel = false,
   ) {
     if (
-      (r.dot && !r.drawer && !r.hub) ||
+      (r.dot &&
+        !r.drawer &&
+        !r.hub &&
+        !!document.querySelector("[data-world-detail]")) ||
       r.modal ||
       r.pop ||
       innerWidth >= 1024
@@ -78,12 +105,18 @@ function Screen() {
             ),
           ),
         );
-      } else if (mode === "tabs" && !reduced)
-        offset.set(Math.max(-80, Math.min(80, dx * 0.45)));
+      } else if (mode === "tabs" && innerWidth < 768 && !reduced) {
+        const target = index - Math.sign(dx);
+        if (target >= 0 && target <= 2) {
+          pan.stop();
+          previewTab(target);
+          pan.set(Math.sign(dx) * Math.min(innerWidth, Math.abs(dx)));
+        } else pan.set(0);
+      }
       return;
     }
     gesture.current = "";
-    offset.set(0);
+
     if (mode === "drawer" || mode === "tabs") {
       suppress.current = performance.now() + 350;
     }
@@ -105,11 +138,12 @@ function Screen() {
       Math.abs(projected) > 80 &&
       innerWidth < 768
     ) {
-      direction.current = projected < 0 ? 1 : -1;
+      const direction = projected < 0 ? 1 : -1;
       if (projected > 0 && index === 0) r.go();
-      else if (!r.busy || (index === 1 && projected < 0))
-        navigate(Math.max(0, Math.min(2, index + direction.current)));
-    }
+      else if (index + direction >= 0 && index + direction <= 2)
+        navigate(Math.max(0, Math.min(2, index + direction)));
+      else snap();
+    } else if (mode === "tabs") snap();
   }
   useEffect(() => {
     const native = (event: Event) => {
@@ -119,7 +153,6 @@ function Screen() {
     window.addEventListener("raina-pan", native);
     return () => window.removeEventListener("raina-pan", native);
   });
-  const name = r.hub ? "more" : r.dot ? "aether" : r.isHome ? "home" : r.page;
   return (
     <motion.div
       className="fixed inset-x-0 flex overflow-hidden"
@@ -165,58 +198,51 @@ function Screen() {
         inert={r.drawer}
         className="max-lg:touch-pan-y flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden"
       >
-        <motion.div style={{ x: pan }} className="relative min-h-0 flex-1">
-          <AnimatePresence initial={false} custom={direction.current}>
-            <motion.div
-              key={name}
-              custom={direction.current}
-              variants={{
-                enter: (s: number) => ({
-                  x: 65 * s,
-                  opacity: 0,
-                  filter: reduced ? "none" : "blur(9px)",
-                }),
-                active: { x: 0, opacity: 1, filter: "blur(0px)" },
-                leave: (s: number) => ({
-                  x: -48 * s,
-                  opacity: 0,
-                  filter: reduced ? "none" : "blur(7px)",
-                }),
-              }}
-              transition={{ duration: 0.23, ease: [0.22, 0.8, 0.25, 1] }}
-              initial="enter"
-              animate="active"
-              exit="leave"
-              className="absolute inset-0 flex flex-col min-w-0"
-            >
-              {r.hub ? (
-                <Hub />
-              ) : (
-                <>
-                  <TopBar />
-                  {r.dot ? (
-                    <Aether />
-                  ) : r.isHome ? (
-                    <Chat />
-                  ) : (
-                    <div className="touch-pan-y overflow-y-auto flex-1 min-h-0">
-                      <div className="page" key={r.route}>
-                        {r.page === "library" || r.page === "images" ? (
-                          <Library />
-                        ) : r.page === "sora" ? (
-                          <Sora />
-                        ) : r.page === "explore" ? (
-                          <Explore />
-                        ) : (
-                          <Projects />
-                        )}
+        <motion.div
+          ref={rail}
+          style={{ x: pan }}
+          className="relative min-h-0 flex-1"
+        >
+          {[0, 1, 2].map((tab) =>
+            tab !== index && tab !== preview ? null : (
+              <div
+                key={tab}
+                inert={tab !== index}
+                aria-hidden={tab !== index}
+                className="absolute inset-0 flex flex-col min-w-0 overflow-hidden bg-[var(--paper)]"
+                style={{
+                  transform: "translateX(" + (tab - index) * 100 + "%)",
+                }}
+              >
+                {tab === 2 ? (
+                  <Hub />
+                ) : (
+                  <>
+                    <TopBar />
+                    {tab === 1 ? (
+                      <Aether />
+                    ) : r.isHome ? (
+                      <Chat />
+                    ) : (
+                      <div className="touch-pan-y overflow-y-auto flex-1 min-h-0">
+                        <div className="page" key={r.route}>
+                          {r.page === "library" || r.page === "images" ? (
+                            <Library />
+                          ) : r.page === "sora" ? (
+                            <Sora />
+                          ) : r.page === "explore" ? (
+                            <Explore />
+                          ) : (
+                            <Projects />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                    )}
+                  </>
+                )}
+              </div>
+            ),
+          )}
         </motion.div>
         <BottomNav />
       </main>

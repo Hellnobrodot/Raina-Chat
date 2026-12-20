@@ -116,11 +116,16 @@ for (const [width, height] of [
     ).toBeLessThanOrEqual(width);
     if (width < 768) {
       await button(page, "Toggle sidebar").click();
-      await expect(button(page, "More")).toHaveCount(0);
+      const drawer = page.getByRole("dialog", { name: "Sidebar" });
+      await expect(drawer.getByText("Recent")).toBeVisible();
+      await expect(drawer.getByText("Home")).toHaveCount(0);
+      await expect(drawer.getByText("Projects", { exact: true })).toBeVisible();
       await expect(button(page, "Install app").first()).toBeVisible();
       await button(page, "Close sidebar").click();
-      await button(page, "More options").click();
-      await button(page, "Shortcuts").click();
+      await page
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("button", { name: "More", exact: true })
+        .click();
       await button(page, "Space").click();
       await expect(
         page.getByRole("heading", { name: "Library", level: 1 }),
@@ -215,7 +220,7 @@ test("OPK effort stays by the composer and persists", async ({ page }) => {
 });
 test("Aether and paper risk", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.locator("header").getByText("AETHER").click();
+  await button(page, "AETHER").click();
   await page.getByText("FXI", { exact: true }).click();
   await page
     .getByPlaceholder(/BUY XAUUSD/)
@@ -240,7 +245,7 @@ test("plan switching and other worlds", async ({ page }) => {
   await button(page, "Enterprise").click();
   await expect(page.getByText("Raina Enterprise")).toBeVisible();
   await button(page, "Close").click();
-  await page.locator("header").getByText("AETHER").click();
+  await button(page, "AETHER").click();
   for (const world of ["Car", "House", "Journal"]) {
     await page.getByText(world, { exact: true }).click();
     await expect(button(page, "All worlds")).toBeVisible();
@@ -249,4 +254,56 @@ test("plan switching and other worlds", async ({ page }) => {
     ).toBeLessThanOrEqual(390);
     await button(page, "All worlds").click();
   }
+});
+test("mobile temporary mode and general preferences", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await button(page, "Temporary Chat").click();
+  await button(page, "Personalized").click();
+  await page.getByRole("radio", { name: /^Unpersonalized/ }).click();
+  await button(page, "Done").click();
+  await expect(button(page, "Unpersonalized")).toBeVisible();
+  await button(page, "Temporary Chat").click();
+  await button(page, "Toggle sidebar").click();
+  await button(page, "Settings").click();
+  await button(page, "Help").click();
+  await button(page, "Licenses").click();
+  await expect(page.getByText("motion · MIT")).toBeVisible();
+  await button(page, "Back").click();
+  await button(page, "General").click();
+  await page.getByText("Reference photos", { exact: false }).first().click();
+  await page.getByRole("button", { name: /^Face photo/ }).click();
+  await page
+    .locator(".photo-dialog input")
+    .first()
+    .setInputFiles("public/raina192.png");
+  await expect(page.getByAltText("Face photo")).toBeVisible();
+  await button(page, "Back").click();
+  await page.getByText("Visual answers").click();
+  await button(page, "Simple").click();
+  await page.getByRole("switch", { name: "Homepage suggestions" }).click();
+  await button(page, "Close").click();
+  await expect(button(page, "Write an email")).toHaveCount(0);
+});
+test("main swipe follows finger and holds", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const c = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0) =>
+    c.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y: 240 }],
+    });
+  await touch("touchStart", 320);
+  await touch("touchMove", 160);
+  const h = page.getByRole("heading", { name: "Welcome, Alex!" });
+  await expect.poll(async () => (await h.boundingBox())!.x).toBeLessThan(-100);
+  const x = (await h.boundingBox())!.x;
+  await page.waitForTimeout(250);
+  expect((await h.boundingBox())!.x).toBeCloseTo(x, 0);
+  await touch("touchEnd");
+  await expect(page.getByText("FXI", { exact: true })).toBeInViewport();
+  await page.waitForTimeout(550);
+  await touch("touchStart", 310);
+  await touch("touchMove", 60);
+  await touch("touchEnd");
+  await expect(page.getByText("Hold to pin")).toBeInViewport();
 });

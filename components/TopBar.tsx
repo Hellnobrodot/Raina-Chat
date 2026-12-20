@@ -1,3 +1,4 @@
+import { DetectiveIcon } from "@phosphor-icons/react/Detective";
 import {
   Share,
   MessageCircleDashed,
@@ -7,8 +8,6 @@ import {
   Settings,
   Moon,
   Sun,
-  AudioLines,
-  Phone,
   PanelLeft,
   Check,
   SquarePen,
@@ -50,7 +49,7 @@ export default function TopBar() {
       explore: "Explore Rainas",
     } as Record<string, string>
   )[r.page];
-  const voice = () => r.voiceButton.current?.click();
+
   return (
     <header className="relative z-10 flex min-h-[72px] md:min-h-[70px] items-center justify-between gap-2 px-2 md:px-6">
       <div className="md:hidden">
@@ -65,7 +64,7 @@ export default function TopBar() {
             innerWidth < 1024 ? r.setDrawer(true) : r.setCollapsed(!r.collapsed)
           }
         />
-        {r.isHome || r.dot ? <Modes /> : <h2 className="truncate">{title}</h2>}
+        {r.isHome || r.dot ? null : <h2 className="truncate">{title}</h2>}
       </div>
       <div className="hidden md:flex items-center gap-2">
         <button className="pill" onClick={() => r.share(c)}>
@@ -75,7 +74,7 @@ export default function TopBar() {
         {r.isHome && (
           <Icon
             label="Temporary Chat"
-            icon={MessageCircleDashed}
+            icon={DetectiveIcon}
             aria-pressed={!!r.temp}
             onClick={() => r.go(r.temp ? "new" : "temp", r.model)}
           />
@@ -89,9 +88,16 @@ export default function TopBar() {
       </div>
       <div className="flex empty:invisible h-[44px] items-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm md:hidden px-0.5">
         {r.isHome && !r.dot && (
-          <Icon icon={AudioLines} label="Voice mode" onClick={voice} />
+          <button
+            aria-label="Temporary Chat"
+            aria-pressed={!!r.temp}
+            className="size-11 grid place-items-center"
+            onClick={() => r.go(r.temp ? "new" : "temp", r.model)}
+          >
+            <DetectiveIcon size={24} weight={r.temp ? "fill" : "regular"} />
+          </button>
         )}
-        {!r.dot && (
+        {!r.dot && (!r.isHome || (!!c && !r.temp)) && (
           <Icon
             data-pop
             label="More options"
@@ -150,26 +156,5 @@ export default function TopBar() {
         </Popup>
       )}
     </header>
-  );
-}
-
-export function Modes() {
-  const r = useRaina();
-  return (
-    <div className="flex bg-[var(--soft)] p-1 rounded-full text-xs font-semibold">
-      {["Raina Chat", "AETHER"].map((n, i) => (
-        <button
-          key={n}
-          aria-pressed={!!i === r.dot}
-          onClick={() => (i ? r.openDot() : r.returnHome())}
-          className={
-            "px-2 md:px-4 min-h-9 whitespace-nowrap rounded-full transition-colors " +
-            (!!i === r.dot ? "bg-[#0466C8] text-white" : "")
-          }
-        >
-          {n}
-        </button>
-      ))}
-    </div>
   );
 }

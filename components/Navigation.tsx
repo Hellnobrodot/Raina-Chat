@@ -1,3 +1,4 @@
+import { CirclesFourIcon } from "@phosphor-icons/react/CirclesFour";
 import { Surface } from "./Surface";
 import { motion } from "motion/react";
 import { Search, Settings, Mic, Pin, ArrowLeft } from "lucide-react";
@@ -38,6 +39,7 @@ export const spring = {
 export const tabs = [
   { name: "Home", icon: HouseIcon },
   { name: "AETHER", icon: ChatCircleDotsIcon },
+  { name: "More", icon: CirclesFourIcon },
 ];
 export const shortcuts = [
   { name: "Space", icon: NoteIcon, color: "#e9a000", path: "library" },
@@ -88,8 +90,8 @@ export function useNavigation() {
       return;
     }
     r.setHub(false);
-    if (r.dot) r.returnHome();
-    else if (!r.isHome) r.go();
+    if (!r.isHome) r.go();
+    else r.returnHome();
   }
   function open(path: string) {
     if (path === "opk") {

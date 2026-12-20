@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Zap, Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useRaina } from "@/lib/store";
-import { models } from "@/lib/data";
+import { models, available, effortNames } from "@/lib/data";
 import { Popup } from "./UI";
 export function ModelRows({ mobile = false }: { mobile?: boolean }) {
   const r = useRaina(),
@@ -39,16 +39,19 @@ export function ModelRows({ mobile = false }: { mobile?: boolean }) {
     </>
   );
 }
-const levels = ["Instant", "Light", "Medium", "High", "Ultra"];
+
 export default function ModelPicker() {
   const r = useRaina(),
     [show, set] = useState(false),
+    levels = available(r.settings),
+    max = levels.length - 1,
     [drag, setDrag] = useState<number | null>(null),
-    position = drag ?? r.settings.effort,
+    position =
+      drag ?? Math.max(0, levels.indexOf(effortNames[r.settings.effort])),
     level = Math.round(position);
   function finish(value: number) {
     setDrag(null);
-    r.prefs({ effort: Math.round(value) });
+    r.prefs({ effort: effortNames.indexOf(levels[Math.round(value)]) });
   }
   const name = ["6.3 Raina", "6.3 OPK"][r.model] || models[r.model].name;
   return (
@@ -108,7 +111,7 @@ export default function ModelPicker() {
                 <button
                   aria-label="Reset effort"
                   className="text-xl p-3"
-                  onClick={() => r.prefs({ effort: 2 })}
+                  onClick={() => finish(Math.floor(max / 2))}
                 >
                   ↺
                 </button>
@@ -129,9 +132,9 @@ export default function ModelPicker() {
                     style={{
                       width:
                         "calc(" +
-                        position * 25 +
+                        (position * 100) / (max || 1) +
                         "% + " +
-                        (48 - position * 12) +
+                        (48 - (position * 48) / (max || 1)) +
                         "px)",
                       transition:
                         drag === null ? "width 120ms ease-out" : "none",
@@ -154,7 +157,8 @@ export default function ModelPicker() {
                   <input
                     type="range"
                     min={0}
-                    max={4}
+                    max={max}
+                    disabled={!max}
                     step={0.01}
                     value={position}
                     aria-label="Effort"
@@ -167,7 +171,7 @@ export default function ModelPicker() {
                     onPointerCancel={() => setDrag(null)}
                     onKeyDown={(e) => {
                       const next: Record<string, number> = {
-                        End: 4,
+                        End: max,
                         Home: 0,
                         ArrowRight: level + 1,
                         ArrowUp: level + 1,
@@ -178,7 +182,7 @@ export default function ModelPicker() {
                       };
                       if (Object.hasOwn(next, e.key)) {
                         e.preventDefault();
-                        finish(Math.min(4, Math.max(0, next[e.key])));
+                        finish(Math.min(max, Math.max(0, next[e.key])));
                       }
                     }}
                     className="effort-range absolute inset-0 size-full opacity-0 cursor-pointer touch-none"

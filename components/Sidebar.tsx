@@ -2,6 +2,8 @@ import { InstallButton } from "./Install";
 import { useRaina } from "@/lib/store";
 import { Logo, Icon, Popup, Rename } from "./UI";
 import {
+  MessagesSquare,
+  LayoutGrid,
   Search,
   Settings,
   Ellipsis,
@@ -117,8 +119,8 @@ function HistoryList({ mobile = false }: { mobile?: boolean }) {
   const groups = [
     "Pinned",
     ...(mobile
-      ? ["Chats"]
-      : ["Today", "Yesterday", "Previous 7 days", "Older"]),
+      ? ["Recent"]
+      : ["Recent", "Yesterday", "Previous 7 days", "Older"]),
   ];
   function group(c: Chat) {
     if (c.pinned) return 0;
@@ -270,15 +272,19 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
         </label>
       )}
       <div className="flex-1 touch-pan-y overflow-y-auto min-h-0 [scrollbar-width:none] pb-3">
-        {mobile && !searching && (
+        {(!mobile || !searching) && (
           <nav className="mb-5">
-            {tabs.map(({ name, icon: I }, i) => (
+            {[
+              { name: "Chats", icon: MessagesSquare },
+              { name: "Projects", icon: Folder },
+              { name: "More", icon: LayoutGrid },
+            ].map(({ name, icon: I }, i) => (
               <button
-                className="flex items-center gap-4 px-2 w-full h-[54px] font-normal text-[22px] tracking-tight"
+                className="flex items-center gap-4 px-2 w-full h-[52px] md:h-10 font-normal text-[20px] md:text-sm tracking-tight"
                 key={name}
-                onClick={() => navigate(i)}
+                onClick={() => (i === 1 ? r.go("projects") : navigate(i))}
               >
-                <I size={24} weight="regular" />
+                <I size={22} strokeWidth={1.7} />
                 {name}
               </button>
             ))}
@@ -458,7 +464,7 @@ export default function Sidebar({
             aria-modal="true"
             style={{ x, opacity }}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 bg-[var(--side)]"
+            className="relative flex flex-col h-full w-full md:w-[350px] touch-pan-y px-5 drawer-glass"
           >
             <HistoryPanel mobile />
           </motion.aside>

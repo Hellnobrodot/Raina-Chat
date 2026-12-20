@@ -1,3 +1,4 @@
+import { available, effortNames } from "./data";
 import { research } from "./research";
 import { Message, Settings, initialChats, Attachment, models } from "./data";
 import { readText } from "./files";
@@ -15,6 +16,14 @@ export async function reply(req: RequestData, signal: AbortSignal) {
   const last = messages.at(-1)!,
     text = last.text.trim(),
     prompt = text.toLowerCase();
+  if (
+    !settings.web &&
+    (model === 3 ||
+      tools.some((t) => ["Research", "Web", "Browser"].includes(t)))
+  )
+    return "Web search is off in General settings.";
+  if (!settings.space && tools.includes("Files"))
+    return "Space search is off in General settings.";
   const documents = await Promise.all(
     files.map(async (f) => ({ name: f.name, text: await readText(f) })),
   );
@@ -28,9 +37,10 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: models[model].name,
-        effort: ["Instant", "Light", "Medium", "High", "Ultra"][
-          settings.effort
-        ],
+        effort: available(settings).includes(effortNames[settings.effort])
+          ? effortNames[settings.effort]
+          : available(settings)[0],
+        visualAnswers: settings.visual,
         assistant,
         tools,
         language: settings.language,

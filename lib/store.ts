@@ -54,7 +54,20 @@ export function useWorkspace() {
     search = useRef<HTMLInputElement>(null),
     input = useRef<HTMLTextAreaElement>(null);
   const [page, id, mode] = route.split("/"),
-    settings = data.settings;
+    settings =
+      data.settings.language === "System default"
+        ? {
+            ...data.settings,
+            language:
+              typeof navigator !== "undefined" &&
+              navigator.language.startsWith("fr")
+                ? "French"
+                : typeof navigator !== "undefined" &&
+                    navigator.language.startsWith("tw")
+                  ? "Twi"
+                  : "English",
+          }
+        : data.settings;
   const current =
     temp || data.chats.find((c) => page === "chat" && c.id === id);
   const assistant =
@@ -66,6 +79,8 @@ export function useWorkspace() {
   const isHome =
     ["new", "chat", "assistant", "temp"].includes(page) ||
     (page === "project" && mode === "new");
+  const [personal, setPersonal] = useState(true);
+  const privateChat = !!temp && !personal;
   const [dot, setWorld] = useState(false);
   function openDot() {
     setDrawer(false);
@@ -125,6 +140,7 @@ export function useWorkspace() {
     setCanvas(false);
     setCanvasText("");
     setTemp(null);
+    setPersonal(true);
     purgeTemp();
     setUploads((prev) => {
       if (!preserve) prev.forEach((f) => forget(f.id));
@@ -189,6 +205,7 @@ export function useWorkspace() {
     );
   }
   function tool(name: string) {
+    if (privateChat) return toast("Plugins are off in unpersonalized chat.");
     setData((prev) => ({
       ...prev,
       tools: prev.tools.includes(name)
@@ -281,6 +298,17 @@ export function useWorkspace() {
       );
     }
     sync();
+    if (!location.hash) {
+      const start = db.settings.start || "Last used";
+      if (
+        start === "AETHER" ||
+        (start === "Last used" &&
+          localStorage.getItem("raina.world") === "AETHER")
+      )
+        setWorld(true);
+      if (start === "OPK" || start === "Chat")
+        setModel(start === "OPK" ? 1 : 0);
+    }
     setReady(true);
     function keys(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -306,22 +334,34 @@ export function useWorkspace() {
     try {
       localStorage.setItem(key, JSON.stringify(data));
       localStorage.setItem("raina.collapsed", String(collapsed));
+      localStorage.setItem("raina.world", dot ? "AETHER" : "Chat");
       localStorage.setItem("raina.model", String(model));
     } catch {
       toast("Storage full or unavailable. Export your data before closing.");
     }
-  }, [ready, data, collapsed, model]);
+  }, [ready, data, collapsed, model, dot]);
   useEffect(() => {
     document.documentElement.lang =
       ({ English: "en", French: "fr", Twi: "tw" } as Record<string, string>)[
         settings.language
       ] || "en";
-    document.documentElement.dataset.theme = settings.theme;
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme =
+        settings.theme === "System"
+          ? media.matches
+            ? "Dark"
+            : "White"
+          : settings.theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
     document.documentElement.style.setProperty("--accent", "#0466C8");
     document.documentElement.style.setProperty(
       "--chat-size",
       settings.font + "px",
     );
+    return () => media.removeEventListener("change", apply);
   }, [settings]);
   async function attach(files: FileList | File[], source?: string) {
     for (const f of Array.from(files))
@@ -409,36 +449,53 @@ export function useWorkspace() {
     let response = "",
       assets: Attachment[] = [];
     try {
+      const tools = privateChat ? [] : data.tools;
       const last = messages.at(-1)!;
       if (
         model === 2 ||
-        data.tools.some((t) => ["Image", "Illustrate"].includes(t))
+        tools.some((t) => ["Image", "Illustrate"].includes(t))
       ) {
         const photo = last.files?.find((f) => f.mime.startsWith("image/"));
+        const slot = /my face photo/i.test(last.text)
+          ? 0
+          : /my full[- ]length photo/i.test(last.text)
+            ? 1
+            : -1;
+        const ref =
+          !photo && slot >= 0 && !privateChat
+            ? await getFile("reference-" + slot)
+            : undefined;
+        if (!photo && slot >= 0 && !ref)
+          throw Error(
+            "Add a reference photo in General or attach one directly.",
+          );
         const file = await artwork(
           last.text,
-          photo ? await getFile(photo.id) : undefined,
+          photo ? await getFile(photo.id) : ref,
         );
         if (abort.signal.aborted) return;
         assets = [await saveFile(file, !!temp)];
-        response = photo
-          ? "Your photo is ready with the new treatment."
-          : "Here’s a blue abstract cover based on your prompt.";
+        response =
+          photo || ref
+            ? "Your photo is ready with the new treatment."
+            : "Here’s a blue abstract cover based on your prompt.";
       } else
         response = await reply(
           {
             messages,
             model,
-            settings,
-            assistant,
-            instructions: project?.instructions || "",
+            settings: privateChat
+              ? { ...settings, nickname: "", instructions: "", memory: false }
+              : settings,
+            assistant: privateChat ? undefined : assistant,
+            instructions: privateChat ? "" : project?.instructions || "",
             files: [
-              ...(project?.files || []),
-              ...(settings.memory ? messages : [last]).flatMap(
+              ...((!privateChat && project?.files) || []),
+              ...(!privateChat && settings.memory ? messages : [last]).flatMap(
                 (m) => m.files || [],
               ),
             ],
-            tools: data.tools,
+            tools,
           },
           abort.signal,
         );
@@ -464,7 +521,7 @@ export function useWorkspace() {
           { id: uid(), role: "assistant", text: response, files: assets },
         ],
       });
-      if (data.tools.includes("Canvas")) {
+      if (tools.includes("Canvas")) {
         setCanvasText(response);
         setCanvas(true);
       }
@@ -560,6 +617,9 @@ export function useWorkspace() {
     archive,
     remove,
     temp,
+    personal,
+    setPersonal,
+    privateChat,
     collapsed,
     setCollapsed,
     drawer,

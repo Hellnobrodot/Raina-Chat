@@ -205,6 +205,14 @@ export const defaultSettings = {
   font: 15,
   accent: "#0466C8",
   effort: 2,
+  start: "Last used",
+  visual: "Default",
+  predictions: true,
+  suggestions: true,
+  web: true,
+  higher: true,
+  space: true,
+  efforts: [] as string[],
   nickname: "Alex",
   email: "",
   instructions: "",
@@ -260,4 +268,23 @@ export function download(blob: Blob, name: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+export const effortNames = [
+  "Instant",
+  "Light",
+  "Medium",
+  "High",
+  "Ultra",
+  "Low",
+  "Extra high",
+  "Max",
+  "Persistent",
+];
+export function available(s: Settings) {
+  return !s.higher
+    ? ["Instant"]
+    : s.efforts.length
+      ? s.efforts
+      : effortNames.slice(0, 5);
 }

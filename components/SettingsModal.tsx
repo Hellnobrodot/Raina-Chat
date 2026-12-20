@@ -1,3 +1,6 @@
+import { General, References, HelpMenu } from "./General";
+import licenses from "@/lib/licenses.json";
+import pkg from "../package.json";
 import { useState, useEffect, useRef, ReactNode } from "react";
 import { motion } from "motion/react";
 import {
@@ -256,13 +259,7 @@ export default function SettingsModal() {
             {t === "Privacy center" ? "" : t}
           </strong>
           {root ? (
-            <button
-              className={circle}
-              aria-label="Help"
-              onClick={() => r.show("Help & FAQ")}
-            >
-              <Info />
-            </button>
+            <HelpMenu go={go} />
           ) : history.length ? (
             <button className={circle} aria-label="Close" onClick={close}>
               <X />
@@ -309,6 +306,39 @@ export default function SettingsModal() {
               .some((a) =>
                 a.join(" ").toLowerCase().includes(q.toLowerCase().trim()),
               ) && <p>No matching settings</p>}
+          {t === "General" && <General go={go} />}
+          {t === "Reference photos" && <References />}
+          {t === "Licenses" &&
+            licenses.map(([name, license, body]) => (
+              <details
+                className="py-3 border-b border-[var(--border)]"
+                key={name}
+              >
+                <summary>
+                  {name} · {license}
+                </summary>
+                <pre className="whitespace-pre-wrap text-xs">{body}</pre>
+              </details>
+            ))}
+          {t === "Raina Chat" && <p>Raina Chat · Version {pkg.version}</p>}
+          {t === "Terms of use" && (
+            <p>Terms of use have not been published for this build.</p>
+          )}
+          {t === "Privacy policy" && (
+            <div className="space-y-5">
+              <p>
+                Chats and reference photos are saved in this browser. Temporary
+                conversations stay out of chat history. Connected services can
+                receive requests when you use them.
+              </p>
+              <button
+                className="setting-line"
+                onClick={() => go("Privacy center")}
+              >
+                Privacy center ›
+              </button>
+            </div>
+          )}
           {!root && <Existing />}
           {t === "Personalization" && (
             <Group>

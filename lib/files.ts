@@ -65,3 +65,10 @@ export async function readText(a: Attachment) {
 export function clearFiles() {
   return query("readwrite", (store) => store.clear());
 }
+export async function putReference(slot: number, file: File) {
+  if (!file.type.startsWith("image/") || file.size > 25 * 1024 * 1024)
+    throw Error("Invalid image");
+  const bitmap = await createImageBitmap(file);
+  bitmap.close();
+  await query("readwrite", (store) => store.put(file, "reference-" + slot));
+}

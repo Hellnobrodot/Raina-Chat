@@ -18,6 +18,7 @@ export default function Aether() {
   return (
     <div
       className="world flex-1 overflow-y-auto touch-pan-y relative isolate"
+      data-world-detail={i >= 0 ? "yes" : undefined}
       key={i}
     >
       <motion.div
@@ -36,7 +37,7 @@ export default function Aether() {
           );
         }}
         onPanEnd={(e, p) => {
-          if (skip.current) return;
+          if (i < 0 || skip.current) return;
           if ((e.target as Element)?.closest?.("input,textarea,[data-swipe]"))
             return;
           if (Math.abs(p.offset.x) > 85 && Math.abs(p.offset.y) < 45)

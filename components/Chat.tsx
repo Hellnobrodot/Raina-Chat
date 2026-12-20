@@ -1,3 +1,4 @@
+import Temporary from "./Temporary";
 import { Mark } from "./Mark";
 import { useRef, useState, useLayoutEffect } from "react";
 import { ArrowUpRight, ArrowDown, Copy, Download, X } from "lucide-react";
@@ -92,34 +93,36 @@ function Welcome() {
         {heading}
       </h1>
       <p className="text-[var(--sub)] mt-2 text-[16px]">{subtitle}</p>
-      <div className="grid grid-cols-2 gap-3 mt-6 mx-auto max-w-lg">
-        {items.map(({ title, text }, i) => (
-          <motion.button
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.95 }}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", delay: i * 0.03 }}
-            key={title}
-            onClick={() => r.fill(text)}
-            className={
-              "relative isolate overflow-hidden rounded-[20px] bg-[#f7f7f7] text-[#202024] min-h-28 md:min-h-36 flex items-end justify-center px-2 pb-3 text-sm font-medium " +
-              (items.length === 3 && i === 2 ? "col-span-2" : "")
-            }
-          >
-            <img
-              alt=""
-              className="absolute inset-0 -z-10 w-full h-full object-cover [mask-image:linear-gradient(black_46%,transparent_82%)]"
-              src={
-                r.model
-                  ? "/scenes/texture" + [3, 1, 2][i] + ".svg"
-                  : "/scenes/home" + i + ".svg"
+      {r.settings.suggestions && (
+        <div className="grid grid-cols-2 gap-3 mt-6 mx-auto max-w-lg">
+          {items.map(({ title, text }, i) => (
+            <motion.button
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", delay: i * 0.03 }}
+              key={title}
+              onClick={() => r.fill(text)}
+              className={
+                "relative isolate overflow-hidden rounded-[20px] bg-[#f7f7f7] text-[#202024] min-h-28 md:min-h-36 flex items-end justify-center px-2 pb-3 text-sm font-medium " +
+                (items.length === 3 && i === 2 ? "col-span-2" : "")
               }
-            />
-            <span className="bg-[#f7f7f7]/75 rounded-lg px-1">{title}</span>
-          </motion.button>
-        ))}
-      </div>{" "}
+            >
+              <img
+                alt=""
+                className="absolute inset-0 -z-10 w-full h-full object-cover [mask-image:linear-gradient(black_46%,transparent_82%)]"
+                src={
+                  r.model
+                    ? "/scenes/texture" + [3, 1, 2][i] + ".svg"
+                    : "/scenes/home" + i + ".svg"
+                }
+              />
+              <span className="bg-[#f7f7f7]/75 rounded-lg px-1">{title}</span>
+            </motion.button>
+          ))}
+        </div>
+      )}
     </motion.section>
   );
 }
@@ -181,6 +184,8 @@ export default function Chat() {
               </button>
             )}
           </div>
+        ) : r.temp ? (
+          <Temporary />
         ) : (
           <Welcome />
         )}

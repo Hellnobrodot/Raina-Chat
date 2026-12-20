@@ -27,28 +27,6 @@ export function Existing() {
             Usage and limits <span>›</span>
           </button>
           <label className="line">
-            Theme
-            <select
-              value={s.theme}
-              onChange={(e) => prefs({ theme: e.target.value })}
-            >
-              {["White", "Dark"].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <label className="line">
-            Response language
-            <select
-              value={s.language}
-              onChange={(e) => prefs({ language: e.target.value })}
-            >
-              {["English", "French", "Twi"].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <label className="line">
             Font size · {s.font}px
             <input
               type="range"
