@@ -17,12 +17,14 @@ export default function Temporary() {
         onClick={() => {
           set(r.personal);
           dialog.current?.showModal();
+          r.setTempSheet(true);
         }}
       >
         {r.personal ? "Personalized" : "Unpersonalized"}
         <ChevronDown size={18} />
       </button>
       <dialog
+        onClose={() => r.setTempSheet(false)}
         ref={dialog}
         aria-label="Temporary chat settings"
         className="temp-sheet"

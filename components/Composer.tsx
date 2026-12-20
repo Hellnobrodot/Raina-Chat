@@ -141,7 +141,7 @@ export default function Composer() {
   return (
     <div className="w-full mx-auto max-w-[814px] shrink-0 px-3 md:px-6 pt-2 pb-1.5 md:pb-4">
       <div
-        className="bg-[var(--paper)] rounded-[24px] border border-[var(--border)] px-1.5 py-1.5 md:p-3 shadow-[0_2px_14px_rgba(0,0,0,.055)] md:shadow-[0_4px_24px_rgba(0,0,0,.07)] focus-within:border-neutral-400"
+        className="bg-[var(--paper)] rounded-[24px] border border-[var(--border)] px-1.5 py-1.5 md:p-3 shadow-[0_2px_14px_rgba(0,0,0,.055)] md:shadow-[0_4px_24px_rgba(0,0,0,.07)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();

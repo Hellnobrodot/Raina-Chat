@@ -217,11 +217,19 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
       {mobile && !searching ? (
         <div className="flex justify-between pt-[max(16px,env(safe-area-inset-top))] pe-1">
           <InstallButton />
-          <Icon
-            label="Close sidebar"
-            icon={X}
-            onClick={() => r.setDrawer(false)}
-          />
+          <div className="ml-auto flex">
+            {" "}
+            <Icon
+              label="Search chats"
+              icon={Search}
+              onClick={() => setSearching(true)}
+            />
+            <Icon
+              label="Close sidebar"
+              icon={X}
+              onClick={() => r.setDrawer(false)}
+            />
+          </div>
         </div>
       ) : (
         !mobile && (
@@ -303,11 +311,6 @@ function HistoryPanel({ mobile = false }: { mobile?: boolean }) {
             New
           </button>
           <div className="flex gap-3 px-1 items-center rounded-full h-[52px] bg-[var(--paper)]">
-            <Icon
-              label="Search chats"
-              icon={Search}
-              onClick={() => setSearching(true)}
-            />
             <Icon
               label="Settings"
               icon={Settings}

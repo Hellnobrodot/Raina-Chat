@@ -10,8 +10,9 @@ import * as house from "@/lib/worlds/house";
 import { Forex, Journal } from "./Forex";
 const worlds = ["FXI", "Car", "House", "Journal"];
 export default function Aether() {
-  const [i, set] = useState(-1),
-    r = useRaina(),
+  const r = useRaina(),
+    i = r.worldIndex,
+    set = r.setWorldIndex,
     reduce = useReducedMotion();
   const skip = useRef(false);
   const [history, save] = useSaved<Trade[]>("journal", []);
@@ -41,7 +42,11 @@ export default function Aether() {
           if ((e.target as Element)?.closest?.("input,textarea,[data-swipe]"))
             return;
           if (Math.abs(p.offset.x) > 85 && Math.abs(p.offset.y) < 45)
-            set(Math.max(-1, Math.min(3, i - Math.sign(p.offset.x))));
+            set(
+              p.offset.x > 0 && p.point.x - p.offset.x < 48
+                ? -1
+                : Math.max(-1, Math.min(3, i - Math.sign(p.offset.x))),
+            );
         }}
       >
         {i < 0 ? (

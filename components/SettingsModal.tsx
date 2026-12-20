@@ -97,10 +97,11 @@ export default function SettingsModal() {
   const r = useRaina(),
     { tab: t, setTab, prefs, settings: s, data } = r;
   const [q, search] = useState(""),
-    [history, stack] = useState<string[]>([]),
+    [history, stack] = [r.settingsPath, r.setSettingsPath] as const,
     [storage, setStorage] = useState(false),
     [quota, setQuota] = useState(0),
     [error, fail] = useState("");
+  const edge = useRef<number[] | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => r.setModal(null);
   function go(n: string) {
@@ -110,6 +111,13 @@ export default function SettingsModal() {
     fail("");
   }
   function back() {
+    const dismiss = ref.current?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Dismiss"]',
+    );
+    if (dismiss) {
+      dismiss.click();
+      return;
+    }
     if (storage) return setStorage(false);
     if (!history.length) return close();
     setTab(history.at(-1)!);
@@ -270,11 +278,44 @@ export default function SettingsModal() {
         </div>
         <motion.div
           key={t}
+          onTouchStart={(e) => {
+            const point = e.touches[0];
+            edge.current =
+              point.clientX < 40 &&
+              !(e.target as Element).closest("[data-swipe],input")
+                ? [point.clientX, point.clientY]
+                : null;
+          }}
+          onTouchEnd={(e) => {
+            const start = edge.current;
+            edge.current = null;
+            const point = e.changedTouches[0];
+            if (
+              start &&
+              point.clientX - start[0] > 76 &&
+              Math.abs(point.clientY - start[1]) < 50
+            )
+              back();
+          }}
           initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.18 }}
           className="h-full overflow-y-auto overscroll-contain px-5 pt-[max(104px,calc(env(safe-area-inset-top)+88px))] pb-28"
         >
+          {root && (
+            <div className="mb-5">
+              <label className="flex gap-3 items-center bg-[var(--paper)] shadow-sm rounded-full px-4 h-14 border border-[var(--border)]">
+                <Search size={21} />
+                <input
+                  type="search"
+                  className="min-w-0 flex-1"
+                  placeholder="Search settings"
+                  value={q}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
           {root &&
             sections.map((items, i) => {
               const list = items.filter((a) =>
@@ -624,20 +665,6 @@ export default function SettingsModal() {
           )}
           {error && <p role="alert">{error}</p>}
         </motion.div>
-        {root && (
-          <div className="absolute inset-x-0 bottom-0 px-5 py-6 backdrop-blur-xl">
-            <label className="flex gap-3 items-center bg-[var(--paper)] shadow-lg rounded-full px-4 h-14 border border-[var(--border)]">
-              <Search size={21} />
-              <input
-                type="search"
-                className="min-w-0 flex-1"
-                placeholder="Search settings"
-                value={q}
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-          </div>
-        )}
         {storage && (
           <div
             className="absolute inset-0 z-20 bg-black/45 pt-7"

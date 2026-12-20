@@ -127,10 +127,10 @@ export function BottomNav() {
             />
           )}
           <I
-            size={23}
+            size={26}
             className="relative"
             color={index === i ? "#0466C8" : "#797979"}
-            weight={index === i ? "fill" : "regular"}
+            weight={index === i ? "fill" : "bold"}
           />
         </motion.button>
       ))}
@@ -252,14 +252,6 @@ export function Hub() {
           onClick={() => r.settingsOpen()}
         />
       </header>
-      <div className="flex-1 overflow-auto">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 p-5 max-w-4xl mx-auto md:py-20">
-          {items.map((item, i) => (
-            <Shortcut key={item.path} item={item} order={i} />
-          ))}
-          {!items.length && <p>No results</p>}
-        </div>
-      </div>
       <label className="flex items-center bg-[var(--paper)] border border-[var(--border)] shadow-sm rounded-full min-h-14 px-2 my-2 mx-5 md:mx-auto md:w-lg">
         <Search size={23} className="mx-3" />
         <input
@@ -271,6 +263,14 @@ export function Hub() {
         />
         <Icon icon={Mic} label="Voice search" onClick={dictate} />
       </label>
+      <div className="flex-1 overflow-auto">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 p-5 max-w-4xl mx-auto md:py-20">
+          {items.map((item, i) => (
+            <Shortcut key={item.path} item={item} order={i} />
+          ))}
+          {!items.length && <p>No results</p>}
+        </div>
+      </div>
     </div>
   );
 }

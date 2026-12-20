@@ -86,12 +86,12 @@ export default function TopBar() {
           onClick={(e) => r.toggle("more", e)}
         />
       </div>
-      <div className="flex empty:invisible h-[44px] items-center rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm md:hidden px-0.5">
+      <div className="flex items-center gap-2 md:hidden">
         {r.isHome && !r.dot && (
           <button
             aria-label="Temporary Chat"
             aria-pressed={!!r.temp}
-            className="size-11 grid place-items-center"
+            className="size-11 shrink-0 rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm grid place-items-center"
             onClick={() => r.go(r.temp ? "new" : "temp", r.model)}
           >
             <DetectiveIcon size={24} weight={r.temp ? "fill" : "regular"} />
@@ -102,6 +102,7 @@ export default function TopBar() {
             data-pop
             label="More options"
             icon={EllipsisVertical}
+            className="rounded-full border border-[var(--border)] bg-[var(--paper)] shadow-sm"
             onClick={(e) => r.toggle("more", e)}
           />
         )}

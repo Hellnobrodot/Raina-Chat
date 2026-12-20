@@ -1,4 +1,5 @@
 "use client";
+import { useRelease } from "@/lib/useRelease";
 import Aether from "@/components/Aether";
 import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import {
@@ -17,6 +18,7 @@ import { Library, Explore, Projects, Sora } from "@/components/Pages";
 import Modals from "@/components/Modals";
 import { Logo } from "@/components/UI";
 function Screen() {
+  useRelease();
   const r = useRaina(),
     { navigate, index } = useNavigation(),
     suppress = useRef(0),
@@ -87,9 +89,11 @@ function Screen() {
       if (Math.abs(dy) > Math.abs(dx)) gesture.current = "ignore";
       else if (Math.abs(dx) > 3)
         gesture.current =
-          r.drawer || (dx > 0 && (x < 65 || (index === 0 && r.isHome)))
-            ? "drawer"
-            : "tabs";
+          dx > 0 && x < 48 && !r.drawer && (index !== 0 || r.route !== "new")
+            ? "back"
+            : r.drawer || (dx > 0 && index === 0 && r.route === "new")
+              ? "drawer"
+              : "tabs";
     }
     const mode = gesture.current;
     if (!end) {
@@ -117,6 +121,10 @@ function Screen() {
     }
     gesture.current = "";
 
+    if (mode === "back") {
+      if (!cancel && dx > 72) r.backScreen();
+      return;
+    }
     if (mode === "drawer" || mode === "tabs") {
       suppress.current = performance.now() + 350;
     }
@@ -139,7 +147,7 @@ function Screen() {
       innerWidth < 768
     ) {
       const direction = projected < 0 ? 1 : -1;
-      if (projected > 0 && index === 0) r.go();
+      if (projected > 0 && index === 0) r.backScreen();
       else if (index + direction >= 0 && index + direction <= 2)
         navigate(Math.max(0, Math.min(2, index + direction)));
       else snap();

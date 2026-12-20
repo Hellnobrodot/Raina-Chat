@@ -42,7 +42,7 @@ export function ModelRows({ mobile = false }: { mobile?: boolean }) {
 
 export default function ModelPicker() {
   const r = useRaina(),
-    [show, set] = useState(false),
+    [show, set] = [r.modelSheet, r.setModelSheet] as const,
     levels = available(r.settings),
     max = levels.length - 1,
     [drag, setDrag] = useState<number | null>(null),

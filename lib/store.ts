@@ -1,6 +1,7 @@
 "use client";
 import {
   useState,
+  useLayoutEffect,
   useEffect,
   useRef,
   useContext,
@@ -35,8 +36,24 @@ export function useWorkspace() {
     [drawer, setDrawer] = useState(false),
     [query, setQuery] = useState("");
   const [pop, setPop] = useState<Pop | null>(null),
-    [modal, setModal] = useState<Modal | null>(null),
+    [modal, changeModal] = useState<Modal | null>(null),
     [tab, setTab] = useState("General");
+  const settingsParent = useRef(false);
+  const [settingsPath, setSettingsPath] = useState<string[]>([]);
+  const [worldIndex, setWorldIndex] = useState(-1);
+  const [tempSheet, setTempSheet] = useState(false);
+  const [, recheckLayers] = useState(0);
+  const [modelSheet, setModelSheet] = useState(false);
+  function setModal(next: Modal | null) {
+    if (!next && settingsParent.current) {
+      settingsParent.current = false;
+      changeModal({ name: "Settings" });
+      return;
+    }
+    settingsParent.current =
+      modal?.name === "Settings" && !!next && next.name !== "Settings";
+    changeModal(next);
+  }
   const [draft, setDraft] = useState(""),
     [uploads, setUploads] = useState<Attachment[]>([]),
     [notice, setNotice] = useState("");
@@ -131,7 +148,11 @@ export function useWorkspace() {
     setWorld(false);
     setHub(false);
     setPop(null);
-    setModal(null);
+    settingsParent.current = false;
+    changeModal(null);
+    setWorldIndex(-1);
+    setModelSheet(false);
+    setTempSheet(false);
     setDrawer(false);
     setEditing("");
     setQuery("");
@@ -147,6 +168,99 @@ export function useWorkspace() {
       return [];
     });
   }, []);
+  const restoreRoute = useRef<() => void>(() => {});
+  const dismissing = useRef(false);
+  const overlay = !!(
+    modal ||
+    drawer ||
+    pop ||
+    tempSheet ||
+    modelSheet ||
+    canvas ||
+    (!hub && dot && worldIndex >= 0)
+  );
+  const view = hub ? "more" : dot ? "aether" : "chat";
+  function commitRoute(path: string) {
+    const state = { rainaView: "chat", rainaRoute: path };
+    if (history.state?.rainaOverlay)
+      history.replaceState(state, "", "#" + path);
+    else history.pushState(state, "", "#" + path);
+  }
+  // One browser entry shields the current route while transient screens are stacked.
+  function closeLayer() {
+    const dialog = document.querySelector<HTMLDialogElement>(
+      "dialog.photo-dialog[open],dialog.temp-sheet[open]",
+    );
+    if (dialog) {
+      dialog.close();
+      setTempSheet(false);
+      return;
+    }
+    if (modal?.name === "Settings") {
+      window.dispatchEvent(new Event("raina-back"));
+      return;
+    }
+    if (modal) {
+      setModal(null);
+      return;
+    }
+    if (pop) {
+      setPop(null);
+      return;
+    }
+    if (modelSheet) {
+      setModelSheet(false);
+      return;
+    }
+    if (drawer) {
+      setDrawer(false);
+      return;
+    }
+    if (canvas) {
+      setCanvas(false);
+      return;
+    }
+    if (dot && !hub && worldIndex >= 0) setWorldIndex(-1);
+  }
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const current = history.state;
+    const base = { rainaView: view, rainaRoute: route };
+    if (!current?.rainaView || current.rainaRoute !== route)
+      history.replaceState(base, "");
+    else if (current.rainaView !== view) {
+      if (current.rainaOverlay) history.replaceState(base, "");
+      else history.pushState(base, "");
+    }
+    if (overlay && !history.state?.rainaOverlay)
+      history.pushState({ ...base, rainaOverlay: true }, "");
+    if (!overlay && history.state?.rainaOverlay && !dismissing.current) {
+      dismissing.current = true;
+      history.back();
+    }
+    function popBack(e: PopStateEvent) {
+      if (dismissing.current) {
+        dismissing.current = false;
+        return;
+      }
+      if (overlay && !e.state?.rainaOverlay) {
+        closeLayer();
+        // A nested settings page can close without changing the outer modal.
+        recheckLayers((n) => n + 1);
+        return;
+      }
+      if (e.state?.rainaRoute !== route) restoreRoute.current();
+      setWorld(e.state?.rainaView === "aether");
+      setHub(e.state?.rainaView === "more");
+    }
+    window.addEventListener("popstate", popBack);
+    return () => window.removeEventListener("popstate", popBack);
+  });
+  function backScreen() {
+    if (overlay) closeLayer();
+    else if (history.state?.rainaView && history.length > 1) history.back();
+    else go();
+  }
   function go(path = "new", selected = 0, preserve = false) {
     resetNav(preserve);
     setModel(selected);
@@ -159,7 +273,7 @@ export function useWorkspace() {
         messages: [],
         model: selected,
       });
-    if (location.hash !== "#" + path) history.pushState(null, "", "#" + path);
+    if (location.hash !== "#" + path) commitRoute(path);
   }
   function openChat(c: Chat) {
     go("chat/" + c.id, c.model);
@@ -194,6 +308,7 @@ export function useWorkspace() {
     setModal({ name, id, text });
   }
   function settingsOpen(section = "Settings") {
+    setSettingsPath([]);
     setTab(section);
     show("Settings");
     setDrawer(false);
@@ -322,10 +437,10 @@ export function useWorkspace() {
       }
     }
     addEventListener("keydown", keys);
-    addEventListener("popstate", sync);
+    restoreRoute.current = sync;
     return () => {
       removeEventListener("keydown", keys);
-      removeEventListener("popstate", sync);
+
       controller.current?.abort();
     };
   }, [resetNav]);
@@ -436,7 +551,7 @@ export function useWorkspace() {
       }));
       if (!current) {
         setRoute("chat/" + cid);
-        history.pushState(null, "", "#chat/" + cid);
+        commitRoute("chat/" + cid);
       }
     }
     if (regen === undefined) {
@@ -592,6 +707,14 @@ export function useWorkspace() {
     data,
     patch,
     ready,
+    backScreen,
+    settingsPath,
+    setSettingsPath,
+    worldIndex,
+    setWorldIndex,
+    setTempSheet,
+    modelSheet,
+    setModelSheet,
     settings,
     prefs,
     route,
