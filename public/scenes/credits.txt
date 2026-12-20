@@ -1,0 +1,7 @@
+Ferrari 458 Italia by vicent091036 via Three.js, body and materials recolored in the viewer
+https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+https://creativecommons.org/licenses/by/4.0/
+Halo still and motion renders adapted from ShaderGradient 2.4.20 by ruucm and stone-skipper (MIT)
+https://shadergradient.co/
+Draco decoder from Three.js, Copyright Google Inc., Apache 2.0
+https://github.com/google/draco

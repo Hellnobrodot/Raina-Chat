@@ -103,9 +103,15 @@ test("AETHER switches, gate records and nested Back", async ({ page }) => {
   const gate = page.getByRole("switch", { name: "Front gate" });
   await expect(gate).toBeDisabled();
   await page.getByRole("switch", { name: "Local simulation" }).click();
+  await tap("Confirm");
   await gate.click();
+  await tap("Cancel");
+  await expect(gate).not.toBeChecked();
+  await gate.click();
+  await tap("Confirm");
   await expect(gate).toBeChecked();
   await gate.click();
+  await tap("Confirm");
   await expect(gate).not.toBeChecked();
   await tap("Gate activity");
   await tap("Today");
@@ -170,4 +176,128 @@ test("FXI displays the connected balance separately from paper and charts closed
   await expect(page.locator(".balance strong")).toHaveText("$1260.75");
   await page.getByRole("button", { name: "Performance", exact: true }).click();
   await expect(page.locator(".world section strong")).toHaveText("$10.75");
+});
+test("FXI session form submits to chat without orders", async ({ page }) => {
+  await page.goto("/");
+  const tap = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.getByLabel("Message", { exact: true }).click();
+  for (const n of ["Select model, Raina", "Choose model", "FXI", "Done"])
+    await tap(n);
+  await page.getByLabel("Session notes").fill("Watch XAUUSD for 30 min");
+  await tap("Fill from notes");
+  await expect(page.locator(".fxform")).toContainText("XAUUSD");
+  await tap("Ask FXI");
+  await expect(page.locator(".answer")).toContainText("Market watch");
+});
+test("Monitor observes mocked quotes and ends without ordering", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aether.FXIurl",
+      JSON.stringify("https://gateway.invalid"),
+    ),
+  );
+  const requests: string[] = [];
+  await page.route("https://gateway.invalid/**", (route) => {
+    requests.push(route.request().url().split("/").at(-1)!);
+    return route.fulfill({
+      json: { status: "Connected", quote: 1.023, balance: 500 },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "AETHER", exact: true }).click();
+  await page.getByText("FXI", { exact: true }).click();
+  await page.getByRole("button", { name: /Market watch/ }).click();
+  await page.getByText("Start session").click();
+  await page.getByText("Start monitoring").click();
+  await expect(page.getByText(/1 quotes/)).toBeVisible();
+  await page.getByRole("button", { name: /End session/ }).click();
+  expect(requests.every((r) => ["status", "quote"].includes(r))).toBeTruthy();
+});
+test("Live FXI permissions and stops require confirmation", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aether.FXIurl",
+      JSON.stringify("https://gateway.invalid"),
+    ),
+  );
+  const actions: string[] = [];
+  await page.route("https://gateway.invalid/**", (route) => {
+    const action = route.request().url().split("/").at(-1)!;
+    actions.push(action);
+    return route.fulfill({
+      json: {
+        ok: true,
+        status: "Connected",
+        balance: 2000,
+        dayPnl: 0,
+        count: 0,
+        riskEnforced: true,
+      },
+    });
+  });
+  await page.goto("/");
+  const tap = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await tap("AETHER");
+  await page.getByText("FXI", { exact: true }).click();
+  await tap("Trading mode");
+  await tap("Semi-auto");
+  await tap("Cancel");
+  await expect(page.getByText("Stop trading", { exact: true })).toHaveCount(0);
+  await tap("Semi-auto");
+  await tap("Enable review");
+  await tap("Stop trading");
+  await tap("Cancel");
+  expect(actions).not.toContain("stop");
+  await tap("Stop trading");
+  await tap("Stop new orders");
+  await expect(page.getByText("Stop acknowledged")).toBeVisible();
+  expect(actions.filter((a) => a === "stop")).toHaveLength(1);
+  expect(actions).not.toContain("order");
+});
+test("Light confirmation cancels without commands and covers both directions", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aether.Houseurl",
+      JSON.stringify("https://gateway.invalid"),
+    ),
+  );
+  let lights = false;
+  const commands: string[] = [];
+  await page.route("https://gateway.invalid/**", (route) => {
+    if (route.request().url().endsWith("/command")) {
+      const command = route.request().postDataJSON().command;
+      commands.push(command);
+      lights = command === "Lights on";
+    }
+    return route.fulfill({ json: { status: "Connected", ok: true, lights } });
+  });
+  await page.goto("/");
+  const tap = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await tap("AETHER");
+  await page.getByText("House", { exact: true }).click();
+  const control = page.getByRole("switch", { name: "Lighting" });
+  await control.click();
+  await tap("Cancel");
+  expect(commands).toEqual([]);
+  for (const state of ["on", "off"]) {
+    await control.click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "Lights " + state + "?",
+    );
+    await tap("Confirm");
+    await expect(control).toHaveAttribute(
+      "aria-checked",
+      String(state === "on"),
+    );
+  }
+  expect(commands).toEqual(["Lights on", "Lights off"]);
 });

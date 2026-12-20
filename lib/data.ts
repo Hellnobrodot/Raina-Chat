@@ -23,6 +23,7 @@ import {
   Braces,
   NotebookText,
 } from "lucide-react";
+import { ChartLineIcon } from "@phosphor-icons/react/ChartLine";
 export const models = [
   { name: "Raina", desc: "Fast, smart for everyday chat", icon: MessageCircle },
   {
@@ -40,6 +41,11 @@ export const models = [
     name: "Raina Pro Reasoning",
     desc: "Thinks longer for hard tasks",
     icon: Brain,
+  },
+  {
+    name: "FXI",
+    desc: "Explore trading, plan a session or monitor a market",
+    icon: ChartLineIcon,
   },
 ];
 export const plugins = [

@@ -1,6 +1,8 @@
 import { useRaina } from "@/lib/store";
-import { useState, useEffect } from "react";
-import { ArrowUpRight, Rotate3d, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRightIcon as ArrowUpRight } from "@phosphor-icons/react/ArrowUpRight";
+import type { Icon as LucideIcon } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 export function Tile({
   icon: Icon,
   title,
@@ -12,18 +14,20 @@ export function Tile({
 }) {
   const { setWorldPage } = useRaina();
   return (
-    <button
+    <motion.button
+      whileTap={{ scale: 0.955 }}
+      transition={{ type: "spring", stiffness: 470, damping: 23 }}
       className="world-tile"
       aria-label={title}
       onClick={() => setWorldPage(title)}
     >
       <span>
-        <Icon />
+        <Icon weight="fill" size={24} />
         <ArrowUpRight size={17} />
       </span>
       <strong>{title}</strong>
       <small>{value}</small>
-    </button>
+    </motion.button>
   );
 }
 export function Switch({
@@ -40,17 +44,19 @@ export function Switch({
   icon: LucideIcon;
 }) {
   return (
-    <button
+    <motion.button
+      whileTap={{ scale: 0.955 }}
+      transition={{ type: "spring", stiffness: 470, damping: 23 }}
       className="world-switch"
       role="switch"
       aria-checked={on}
       disabled={disabled}
       onClick={change}
     >
-      <Icon size={20} />
+      <Icon weight="fill" size={22} />
       {label}
       <span />
-    </button>
+    </motion.button>
   );
 }
 export function Activity({
@@ -143,56 +149,5 @@ export function Activity({
             (cash ? " · " + bins[focus].count + " trades" : "")}
       </small>
     </section>
-  );
-}
-export function Turntable() {
-  const [angle, turn] = useState(10);
-  const [origin, start] = useState([0, 0]);
-  const frame = ((Math.round(angle) % 72) + 72) % 72;
-  useEffect(() => {
-    const images = Array.from({ length: 6 }, (_, i) => {
-      const img = new Image();
-      img.src = "/scenes/spin" + i + ".webp";
-      return img;
-    });
-    return () => images.forEach((img) => img.remove());
-  }, []);
-  const pos = Math.min(frame, 72 - frame);
-  return (
-    <div
-      className="studio"
-      data-swipe
-      role="slider"
-      tabIndex={0}
-      aria-label="Vehicle rotation"
-      aria-valuemin={0}
-      aria-valuemax={355}
-      aria-valuenow={frame * 5}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-          e.preventDefault();
-          turn(Math.round(angle) + (e.key === "ArrowLeft" ? -1 : 1));
-        }
-      }}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        start([e.clientX, angle]);
-      }}
-      onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId))
-          turn(origin[1] + (e.clientX - origin[0]) / 5);
-      }}
-    >
-      <div
-        style={{
-          backgroundImage: "url(/scenes/spin" + Math.floor(pos / 7) + ".webp)",
-          backgroundPosition: "center " + ((pos % 7) * 100) / 6 + "%",
-          transform: frame > 36 ? "scaleX(-1)" : "",
-        }}
-      />
-      <small>
-        <Rotate3d size={17} /> Drag to rotate · {frame * 5}°
-      </small>
-    </div>
   );
 }

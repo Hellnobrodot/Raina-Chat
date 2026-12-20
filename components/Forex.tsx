@@ -1,15 +1,17 @@
+import { Watch } from "./FXForm";
+import { EyeIcon } from "@phosphor-icons/react/Eye";
+import { useCaution } from "./Glass";
 import { useRaina } from "@/lib/store";
 import { Tile, Activity } from "./WorldUI";
-import {
-  ScanLine,
-  ShieldCheck,
-  ChartColumn,
-  SlidersHorizontal,
-  NotebookPen,
-  CalendarDays,
-  BookOpen,
-  TrendingUp,
-} from "lucide-react";
+import { ScanIcon as ScanLine } from "@phosphor-icons/react/Scan";
+import { ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react/ShieldCheck";
+import { ChartBarIcon as ChartColumn } from "@phosphor-icons/react/ChartBar";
+import { SlidersHorizontalIcon as SlidersHorizontal } from "@phosphor-icons/react/SlidersHorizontal";
+import { NotebookIcon as NotebookPen } from "@phosphor-icons/react/Notebook";
+import { CalendarDotsIcon as CalendarDays } from "@phosphor-icons/react/CalendarDots";
+import { BookOpenIcon as BookOpen } from "@phosphor-icons/react/BookOpen";
+import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react/TrendUp";
+
 import { motion, animate } from "motion/react";
 import { useState, useEffect, useRef } from "react";
 import { useSaved } from "@/lib/worlds/local";
@@ -27,6 +29,10 @@ export function Forex({
   refresh,
 }: Book & { url: string; live?: Snapshot; refresh: () => void }) {
   const { worldPage: page, setWorldPage: go } = useRaina();
+  const { ask, sheet } = useCaution();
+  const [retryStop, retry] = useState(false);
+  const gateway = useRef(live);
+  gateway.current = live;
   const [g, set] = useSaved("risk", defaults),
     [lot, size] = useSaved("lot", 0.01),
     [capital, bank] = useSaved("capital", 500),
@@ -158,8 +164,24 @@ export function Forex({
       read("");
       return;
     }
-    if (mode !== "Semi-auto" || !confirm("Submit this live order to your bot?"))
+    if (
+      mode !== "Semi-auto" ||
+      !(await ask(
+        "Submit live order?",
+        s.side +
+          " " +
+          lot +
+          " lots of " +
+          s.pair +
+          " at " +
+          s.entry +
+          ". Real money is at risk. Check your stop and target.",
+        "Submit live order",
+      ))
+    )
       return;
+    if (!gateway.current?.riskEnforced || gateway.current !== live)
+      return say("Gateway updated. Check your signal again.");
     pending.current = true;
     wait(true);
     const id = epoch.current;
@@ -189,8 +211,11 @@ export function Forex({
     if (!url) return;
     try {
       const res = await stopAllTrades(url, closeAll);
+      retry(!res.ok);
+      refresh();
       say(res.ok ? "Stop acknowledged" : "Remote stop unconfirmed");
     } catch {
+      retry(true);
       say("Remote stop failed. Check your broker now.");
     }
   }
@@ -255,23 +280,55 @@ export function Forex({
               value={blocked ? "Locked" : "Daily limit " + money(g.loss)}
             />
           </div>
+          <button className="watch-link" onClick={() => go("Market watch")}>
+            <EyeIcon weight="fill" size={25} />
+            Market watch <small>Timed quotes & AI review</small>
+          </button>
         </>
       )}
-      <div className="sticky top-0 z-10 py-2 bg-[var(--paper)]">
-        <button
-          className="bg-red-700 text-white font-bold rounded-2xl w-full"
-          onClick={() => stop(false)}
-        >
-          STOP ALL TRADING NOW
-        </button>
-        {url && (
-          <button
-            onClick={() => {
-              if (confirm("Close all live positions?")) stop(true);
-            }}
-          >
-            Stop and close live trades
-          </button>
+      {page === "Market watch" && <Watch url={url} connected={!!live} />}
+      <div className="fx-status">
+        {sheet}
+        {live &&
+          (retryStop ||
+            live.autoActive ||
+            mode === "Live auto scalp" ||
+            mode === "Semi-auto") && (
+            <div className="stoprow">
+              <button
+                onClick={async () => {
+                  if (
+                    await ask(
+                      "Stop trading?",
+                      "This requests a halt to new orders. Existing positions remain open and can still lose money.",
+                      "Stop new orders",
+                    )
+                  )
+                    stop(false);
+                }}
+              >
+                Stop trading
+              </button>
+              <button
+                onClick={async () => {
+                  if (
+                    await ask(
+                      "Close every live position?",
+                      "This sends a live close request for all positions. Real losses may be realized. Verify the result at your broker.",
+                      "Stop and close all",
+                    )
+                  )
+                    stop(true);
+                }}
+              >
+                Stop & close all
+              </button>
+            </div>
+          )}
+        {!live && mode === "Live auto scalp" && (
+          <small>
+            Gateway offline. Automation may still be running. Check your broker.
+          </small>
         )}
         <p role="status">{message}</p>
       </div>
@@ -282,9 +339,16 @@ export function Forex({
         >
           Locked for today. Raina protected you.
           <button
-            onClick={() => {
+            onClick={async () => {
               if (hit) return say("Daily threshold is still active");
-              if (confirm("Unlock trading for today?")) lock("");
+              if (
+                await ask(
+                  "Unlock trading for today?",
+                  "This removes the local lock. Your risk limits will still apply.",
+                  "Unlock",
+                )
+              )
+                lock("");
             }}
           >
             Unlock
@@ -331,8 +395,17 @@ export function Forex({
                 }
                 onClick={async () => {
                   if (n === mode) return;
-                  if (mode === "Live auto scalp")
+                  if (mode === "Live auto scalp" || live?.autoActive)
                     return say("Stop live automation first");
+                  if (
+                    n === "Semi-auto" &&
+                    !(await ask(
+                      "Enable live order review?",
+                      "FXI can submit real orders after you confirm each signal. Trading can lose money.",
+                      "Enable review",
+                    ))
+                  )
+                    return;
                   if (n === "Live auto scalp") {
                     if (
                       blocked ||
@@ -347,11 +420,23 @@ export function Forex({
                         live.count ?? NaN,
                         1,
                       ) ||
-                      !confirm(
-                        "Start live trading with these limits on the bot?",
-                      )
+                      !(await ask(
+                        "Allow FXI to scalp automatically?",
+                        "Your connected bot can place repeated live trades without asking again, even after you leave. You can lose real money. Daily loss limit " +
+                          money(g.loss) +
+                          ", maximum " +
+                          g.lot +
+                          " lots and " +
+                          g.trades +
+                          " trades. Stop automation here or at the broker.",
+                        "Allow live scalping",
+                      ))
                     )
                       return say("Check risk limits and confirm live mode");
+                    if (gateway.current !== live)
+                      return say(
+                        "Gateway updated. Review the latest limits and try again.",
+                      );
                     const id = epoch.current;
                     wait(true);
                     try {

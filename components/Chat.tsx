@@ -1,3 +1,4 @@
+import { FXForm } from "./FXForm";
 import Temporary from "./Temporary";
 import { Mark } from "./Mark";
 import { useRef, useState, useLayoutEffect } from "react";
@@ -135,11 +136,12 @@ export default function Chat() {
   useLayoutEffect(() => {
     follow.current = true;
     setAway(false);
-  }, [r.route, msgs.length]);
+  }, [r.route, msgs.length, r.model]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el && follow.current) el.scrollTop = el.scrollHeight;
-  }, [msgs, r.partial, r.route, r.busy]);
+    if (el && follow.current)
+      el.scrollTop = r.model === 5 && !msgs.length ? 0 : el.scrollHeight;
+  }, [msgs, r.partial, r.route, r.busy, r.model]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
@@ -184,10 +186,13 @@ export default function Chat() {
               </button>
             )}
           </div>
-        ) : r.temp ? (
+        ) : r.model === 5 ? null : r.temp ? (
           <Temporary />
         ) : (
           <Welcome />
+        )}
+        {r.model === 5 && !r.busy && (
+          <FXForm key={r.route} compact={!!msgs.length} />
         )}
       </div>
       {away && msgs.length > 0 && (

@@ -44,7 +44,13 @@ export async function reply(req: RequestData, signal: AbortSignal) {
         assistant,
         tools,
         language: settings.language,
-        instructions: [settings.instructions, req.instructions].join("\n"),
+        instructions: [
+          settings.instructions,
+          req.instructions,
+          model === 5
+            ? "You are FXI, a trading educator with no order or monitoring permissions in chat. Explain the requested strategy simply. Ask about missing experience, time horizon or limits. Offer a paper practice example. Never claim to execute a trade, fetch quotes, or start automation. Live controls require a separate AETHER confirmation."
+            : "",
+        ].join("\n"),
         messages: (settings.memory &&
         (model !== 1 || settings.follow !== "Independent")
           ? messages
@@ -66,6 +72,13 @@ export async function reply(req: RequestData, signal: AbortSignal) {
     if (typeof data.text !== "string" || !data.text.trim())
       throw Error("The assistant service returned no text.");
     return data.text as string;
+  }
+  if (model === 5) {
+    if (/monitor|watch/i.test(text))
+      return "Open Market watch in AETHER → FXI and choose a time window. It follows connected quotes while the screen is open. What price movement would you like to understand?";
+    if (/scalp/i.test(text))
+      return "Scalping involves many short trades. Spreads and fees can outweigh small gains. Try paper mode first. What market and time frame would you like to practice with? No trades have started.";
+    return "Let’s break it down. A trade plan starts with the market, an entry condition and a maximum loss. Would you like a paper example or a walkthrough of stops and targets? Connect an assistant in Settings for custom analysis.";
   }
   if (
     tools.includes("Files") ||

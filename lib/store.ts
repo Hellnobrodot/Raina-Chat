@@ -40,6 +40,10 @@ export function useWorkspace() {
     [tab, setTab] = useState("General");
   const settingsParent = useRef(false);
   const [settingsPath, setSettingsPath] = useState<string[]>([]);
+  const [watchPlan, setWatchPlan] = useState({
+    pair: "EURUSD",
+    duration: "15 min",
+  });
   const [worldIndex, changeWorld] = useState(-1);
   const [worldPath, setWorldPath] = useState<string[]>([]);
   const worldPage = worldPath.at(-1) || "";
@@ -197,6 +201,11 @@ export function useWorkspace() {
   }
   // One browser entry shields the current route while transient screens are stacked.
   function closeLayer() {
+    const caution = document.querySelector("dialog.caution[open]");
+    if (caution) {
+      caution.dispatchEvent(new Event("cancel"));
+      return;
+    }
     const dialog = document.querySelector<HTMLDialogElement>(
       "dialog.photo-dialog[open],dialog.temp-sheet[open]",
     );
@@ -515,10 +524,10 @@ export function useWorkspace() {
         toast((e as Error).message);
       }
   }
-  async function send(regen?: number) {
+  async function send(regen?: number, template?: string) {
     if (
       controller.current ||
-      (regen === undefined && !draft.trim() && !uploads.length)
+      (regen === undefined && !template && !draft.trim() && !uploads.length)
     )
       return;
     if (regen !== undefined)
@@ -527,7 +536,7 @@ export function useWorkspace() {
         .forEach((m) => m.files?.forEach((f) => forget(f.id)));
     const abort = new AbortController();
     controller.current = abort;
-    const text = draft.trim(),
+    const text = template || draft.trim(),
       cid = current?.id || uid();
     const messages: Message[] =
       regen === undefined
@@ -578,7 +587,7 @@ export function useWorkspace() {
     let response = "",
       assets: Attachment[] = [];
     try {
-      const tools = privateChat ? [] : data.tools;
+      const tools = privateChat || model === 5 ? [] : data.tools;
       const last = messages.at(-1)!;
       if (
         model === 2 ||
@@ -724,6 +733,8 @@ export function useWorkspace() {
     backScreen,
     settingsPath,
     setSettingsPath,
+    watchPlan,
+    setWatchPlan,
     worldPage,
     setWorldPage,
     worldIndex,

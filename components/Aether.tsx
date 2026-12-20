@@ -1,23 +1,23 @@
-import { Tile, Activity, Switch, Turntable } from "./WorldUI";
-import {
-  Settings2,
-  Route,
-  MapPin,
-  Lock,
-  Power,
-  Volume2,
-  Lightbulb,
-  Plug,
-  DoorOpen,
-  ChartColumn,
-  Camera,
-  Bell,
-  Gauge,
-  Fuel,
-  FlaskConical,
-} from "lucide-react";
+import { useCaution } from "./Glass";
+import { Tile, Activity, Switch } from "./WorldUI";
+import { GearSixIcon as Settings2 } from "@phosphor-icons/react/GearSix";
+import { PathIcon as Route } from "@phosphor-icons/react/Path";
+import { MapPinIcon as MapPin } from "@phosphor-icons/react/MapPin";
+import { LockIcon as Lock } from "@phosphor-icons/react/Lock";
+import { PowerIcon as Power } from "@phosphor-icons/react/Power";
+import { SpeakerHighIcon as Volume2 } from "@phosphor-icons/react/SpeakerHigh";
+import { LightbulbIcon as Lightbulb } from "@phosphor-icons/react/Lightbulb";
+import { PlugIcon as Plug } from "@phosphor-icons/react/Plug";
+import { DoorOpenIcon as DoorOpen } from "@phosphor-icons/react/DoorOpen";
+import { ChartBarIcon as ChartColumn } from "@phosphor-icons/react/ChartBar";
+import { CameraIcon as Camera } from "@phosphor-icons/react/Camera";
+import { BellIcon as Bell } from "@phosphor-icons/react/Bell";
+import { SpeedometerIcon as Gauge } from "@phosphor-icons/react/Speedometer";
+import { GasPumpIcon as Fuel } from "@phosphor-icons/react/GasPump";
+import { FlaskIcon as FlaskConical } from "@phosphor-icons/react/Flask";
+
 import { useState, useEffect, useRef } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useSaved } from "@/lib/worlds/local";
 import { useRaina } from "@/lib/store";
@@ -26,12 +26,17 @@ import * as fx from "@/lib/worlds/fxi";
 import * as car from "@/lib/worlds/car";
 import * as house from "@/lib/worlds/house";
 import { Forex, Journal } from "./Forex";
+import dynamic from "next/dynamic";
+import { Buddy } from "./Glass";
+const Turntable = dynamic(() => import("./Coupe"), {
+  ssr: false,
+  loading: () => <div className="garage">Loading vehicle…</div>,
+});
 const worlds = ["FXI", "Car", "House", "Journal"];
 export default function Aether() {
   const r = useRaina(),
     i = r.worldIndex,
-    set = r.setWorldIndex,
-    reduce = useReducedMotion();
+    set = r.setWorldIndex;
   const page = r.worldPage;
   useEffect(() => {
     document.querySelector(".world")?.scrollTo(0, 0);
@@ -44,12 +49,7 @@ export default function Aether() {
       data-world-detail={i >= 0 ? "yes" : undefined}
       key={i}
     >
-      <motion.div
-        aria-hidden
-        className="absolute top-12 left-[15%] w-2/3 aspect-square rounded-full bg-[#0466C8] opacity-[.13] blur-3xl -z-10"
-        animate={reduce ? {} : { y: [0, 100, 0], scale: [1, 0.78, 1] }}
-        transition={{ duration: 9, repeat: Infinity }}
-      />
+      <div className="aura" aria-hidden />
       <motion.div
         className="mx-auto max-w-2xl px-4 pb-10"
         initial={i < 0 ? false : { x: 32 }}
@@ -73,15 +73,7 @@ export default function Aether() {
       >
         {i < 0 ? (
           <>
-            <div className="py-6 text-center">
-              <div className="text-[#0466C8] font-semibold tracking-[.28em] text-xs">
-                AETHER
-              </div>
-              <h1 className="text-3xl! tracking-tight mt-3">
-                Hi, {r.settings.nickname.split(" ")[0] || "there"}
-              </h1>
-              <p className="opacity-65 mt-2">Where should we begin?</p>
-            </div>
+            <Buddy name={r.settings.nickname.split(" ")[0] || "there"} />
             <div className="grid grid-cols-2 gap-3">
               {worlds.map((n, j) => (
                 <motion.button
@@ -134,7 +126,7 @@ export default function Aether() {
                   aria-label="Gateway settings"
                   onClick={() => r.setWorldPage("Connection")}
                 >
-                  <Settings2 size={20} />
+                  <Settings2 weight="fill" size={20} />
                 </button>
               )}
             </div>
@@ -351,8 +343,35 @@ function Remote({
     car ? "alerts" : "automation",
     {},
   );
+  const { ask, sheet } = useCaution();
+  const current = useRef(live);
+  current.current = live;
   async function action(command: string) {
-    if (pending) return;
+    if (pending || (!live && !demo)) return;
+    const warning = /automation|alerts|movement/i.test(command)
+      ? "This changes automatic actions and location monitoring on your gateway. Arrival routines may open the gate without another prompt."
+      : /gate/i.test(command)
+        ? "Make sure the entrance is clear of people and vehicles."
+        : /engine/i.test(command)
+          ? "Only use this with the vehicle safely parked outdoors and no one at risk."
+          : /Lights off/i.test(command)
+            ? "Anyone in this area will lose lighting. Check that it is safe to go dark."
+            : /Lights on/i.test(command)
+              ? "This will illuminate the connected area and use electricity."
+              : /Plug/i.test(command)
+                ? "This changes power to the connected appliance. Check that it can safely start or shut down."
+                : "Check that it’s safe to change your vehicle’s state.";
+    if (
+      !(await ask(
+        command + "?",
+        (!live
+          ? "Simulation only. No device will be affected. "
+          : "This sends a live device command. ") + warning,
+      ))
+    )
+      return;
+    if (live !== current.current)
+      return set("Connection changed. Review the device first.");
     if (!live && demo) {
       if (command === "Open gate" && !sim[command])
         record((old) => [Date.now(), ...old]);
@@ -373,13 +392,7 @@ function Remote({
       else patch({ ...sim, [command]: true, [opposite[j ^ 1]]: false });
       return;
     }
-    if (
-      !live ||
-      !confirm(
-        "Send " + command + " to your " + (car ? "vehicle" : "home") + "?",
-      )
-    )
-      return;
+    if (!live) return;
     try {
       wait(true);
       set("");
@@ -460,8 +473,8 @@ function Remote({
                 />
               </div>
               <div className="readings">
-                <Gauge size={18} />
-                {live?.speed ?? "—"} km/h <Fuel size={18} />
+                <Gauge weight="fill" size={18} />
+                {live?.speed ?? "—"} km/h <Fuel weight="fill" size={18} />
                 {live?.fuel ?? "—"}% fuel
               </div>
             </>
@@ -489,7 +502,14 @@ function Remote({
                 icon={FlaskConical}
                 label="Local simulation"
                 on={demo}
-                change={() => {
+                change={async () => {
+                  if (
+                    !(await ask(
+                      demo ? "Leave simulation?" : "Use simulation?",
+                      "Simulated controls change only your local preview. They never operate physical devices.",
+                    ))
+                  )
+                    return;
                   toggle(!demo);
                   set("");
                 }}
@@ -528,7 +548,7 @@ function Remote({
                 onClick={() => action("Honk")}
                 className="readings"
               >
-                <Volume2 size={18} />
+                <Volume2 weight="fill" size={18} />
                 Honk
               </button>
             )}
@@ -605,6 +625,7 @@ function Remote({
           )}
         </div>
       )}
+      {sheet}
       {message && <p role="status">{message}</p>}
       {page === "Automation" && (
         <div className="glass">

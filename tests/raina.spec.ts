@@ -229,8 +229,9 @@ test("Aether and paper risk", async ({ page }) => {
   await expect(page.getByText(/Risk \$10.00/)).toBeVisible();
   await page.getByLabel("Lots", { exact: true }).fill("0.5");
   await expect(page.getByText(/Blocked: 0.5/)).toBeVisible();
-  await page.getByText("STOP ALL TRADING NOW").click();
-  await expect(page.getByText("Local orders disabled")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /stop trading|stop all trading/i }),
+  ).toHaveCount(0);
 });
 test("plan switching and other worlds", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
