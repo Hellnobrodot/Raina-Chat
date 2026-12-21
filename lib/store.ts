@@ -648,6 +648,7 @@ export function useWorkspace() {
       } else
         response = await reply(
           {
+            progress: setPartial,
             messages,
             model,
             settings: privateChat
@@ -665,21 +666,6 @@ export function useWorkspace() {
           },
           abort.signal,
         );
-      await new Promise((r) => setTimeout(r, 390));
-      let shown = "";
-      const parts = response.match(/\S+\s*|\s+/g) || [];
-      for (
-        let i = 0;
-        i < parts.length;
-        i += Math.max(1, Math.ceil(parts.length / 420))
-      ) {
-        if (abort.signal.aborted) return;
-        shown += parts
-          .slice(i, i + Math.max(1, Math.ceil(parts.length / 420)))
-          .join("");
-        setPartial(shown);
-        await new Promise((r) => setTimeout(r, 24));
-      }
       if (abort.signal.aborted) return;
       changeChat(cid, {
         messages: [
@@ -703,7 +689,7 @@ export function useWorkspace() {
       if ((voice || settings.readAloud) && "speechSynthesis" in window)
         speechSynthesis.speak(new SpeechSynthesisUtterance(response));
     } catch (e) {
-      if (!abort.signal.aborted) toast((e as Error).message);
+      if (!abort.signal.aborted) toast("I couldn’t finish that. Please try again.");
     } finally {
       if (abort.signal.aborted) assets.forEach((f) => forget(f.id));
       if (controller.current === abort) {

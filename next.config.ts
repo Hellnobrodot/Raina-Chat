@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  output: "export",
+  output: process.env.VERCEL ? undefined : "export",
   devIndicators: false,
   images: { unoptimized: true },
   experimental: { cpus: 3 },

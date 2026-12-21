@@ -3,6 +3,7 @@ import { research } from "./research";
 import { Message, Settings, initialChats, Attachment, models } from "./data";
 import { readText } from "./files";
 type RequestData = {
+  progress: (text: string) => void;
   messages: Message[];
   settings: Settings;
   model: number;
@@ -27,58 +28,118 @@ export async function reply(req: RequestData, signal: AbortSignal) {
   const documents = await Promise.all(
     files.map(async (f) => ({ name: f.name, text: await readText(f) })),
   );
-  if (
+  const hosted =
+    location.hostname === "raina-chat.vercel.app" &&
     settings.network &&
-    settings.endpoint &&
-    (model !== 1 || settings.cloud)
+    (model !== 1 || settings.cloud);
+  const local =
+    !settings.endpoint &&
+    (hosted || ["localhost", "127.0.0.1"].includes(location.hostname)) &&
+    model !== 3 &&
+    !tools.some((t) => ["Research", "Web", "Browser"].includes(t));
+  if (
+    local ||
+    (settings.network && settings.endpoint && (model !== 1 || settings.cloud))
   ) {
-    const response = await fetch(settings.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: models[model].name,
-        effort: available(settings).includes(effortNames[settings.effort])
-          ? effortNames[settings.effort]
-          : available(settings)[0],
-        visualAnswers: settings.visual,
-        assistant,
-        tools,
-        language: settings.language,
-        instructions: [
-          settings.instructions,
-          req.instructions,
-          model === 5
-            ? "You are FXI, a trading educator with no order or monitoring permissions in chat. Explain the requested strategy simply. Ask about missing experience, time horizon or limits.  Never claim to execute a trade, fetch quotes, or start automation. Live controls require a separate AETHER confirmation."
-            : "",
-        ].join("\n"),
-        messages: (settings.memory &&
-        (model !== 1 || settings.follow !== "Independent")
-          ? messages
-          : [last]
-        ).map(({ role, text }) => ({ role, content: text })),
-        documents,
-      }),
-      signal,
-      credentials: "omit",
-      redirect: "error",
-    });
-    if (!response.ok)
-      throw Error(
-        "The assistant service returned " +
-          response.status +
-          ". Check Settings → General.",
-      );
-    const data = await response.json();
-    if (typeof data.text !== "string" || !data.text.trim())
-      throw Error("The assistant service returned no text.");
-    return data.text as string;
+    try {
+      const response = await fetch(local ? "/api/raina" : settings.endpoint, {
+        method: "POST",
+        headers: {
+          ...(local ? { "X-Raina-Chat": "1" } : {}),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: models[model].name,
+          effort: available(settings).includes(effortNames[settings.effort])
+            ? effortNames[settings.effort]
+            : available(settings)[0],
+          visualAnswers: settings.visual,
+          assistant,
+          tools,
+          language: settings.language,
+          instructions: [
+            settings.instructions,
+            req.instructions,
+            model === 5
+              ? "You are FXI, a trading educator with no order or monitoring permissions in chat. Explain the requested strategy simply. Ask about missing experience, time horizon or limits.  Never claim to execute a trade, fetch quotes, or start automation. Live controls require a separate AETHER confirmation."
+              : "",
+          ].join("\n"),
+          messages: (settings.memory &&
+          (model !== 1 || settings.follow !== "Independent")
+            ? messages
+            : [last]
+          )
+            .slice(-16)
+            .map(({ role, text }) => ({ role, content: text.slice(-12000) })),
+          documents,
+        }),
+        signal,
+        credentials: "omit",
+        redirect: "error",
+      });
+      if (
+        local &&
+        response.ok &&
+        response.body &&
+        response.headers.get("content-type")?.startsWith("text/plain")
+      ) {
+        const reader = response.body
+          .pipeThrough(new TextDecoderStream())
+          .getReader();
+        let text = "";
+        try {
+          while (true) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            text += chunk.value;
+            req.progress(text);
+          }
+        } catch {
+          if (signal.aborted) throw signal.reason;
+          if (text.trim())
+            return (
+              text +
+              "\n\nI got interrupted. Say “continue” and I’ll pick up here."
+            );
+        }
+        if (text.trim()) return text;
+      } else if (response.ok) {
+        const data = await response.json();
+        if (typeof data.text === "string" && data.text.trim())
+          return data.text as string;
+      }
+    } catch {
+      if (signal.aborted) throw signal.reason;
+    }
   }
+  if (/^(what('?s| is) your name|who are you|your name)[?!. ]*$/.test(prompt))
+    return "I’m Raina. What should I call you?";
+  if (/^(sup|hey|hello|hi|yo|what'?s up)[?!. ]*$/.test(prompt)) {
+    const options = [
+      "Hey! How’s your day going?",
+      "What’s good?",
+      "Hey, I’m here. What’s on your mind?",
+      "Hi! How are things?",
+      "Hey there. Want to chat?",
+      "I’m listening. What’s up?",
+    ];
+    const recent = new Set(messages.slice(-10).map((m) => m.text));
+    return (
+      options.find((t) => !recent.has(t)) ||
+      options[Math.floor(Math.random() * options.length)]
+    );
+  }
+  if (/^(thanks|thank you)[!. ]*$/.test(prompt)) return "You’re welcome!";
+  if (/how (can|do) i (make a decision|choose)/.test(prompt))
+    return "Start with what you can’t afford to lose. Rule out options that put that at risk. For each remaining choice, ask what you could try for a week before committing. Which choice would teach you the most?";
+  if (/^why (do we|does anyone) procrastinate/.test(prompt))
+    return "Putting something off can bring immediate relief when the task feels uncertain or uncomfortable. That relief makes it easier to delay again. Try shrinking the first step until it feels almost too easy, like writing one rough sentence instead of finishing a whole page.";
   if (model === 5) {
     if (/monitor|watch/i.test(text))
       return "Open Market watch in AETHER → FXI and choose a time window. It follows connected quotes while the screen is open. What price movement would you like to understand?";
     if (/scalp/i.test(text))
       return "Scalping involves many short trades. Spreads and fees can outweigh small gains. What market and time frame would you like to practice with? No trades have started.";
-    return "Let’s break it down. A trade plan starts with the market, an entry condition and a maximum loss. Would you like a walkthrough of stops and targets? Connect an assistant in Settings for custom analysis.";
+    return "Let’s break it down. A trade plan starts with the market, an entry condition and a maximum loss. Would you like a walkthrough of stops and targets? I can’t see live prices right now.";
   }
   if (
     tools.includes("Files") ||
@@ -131,12 +192,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       text +
       "\n```"
     );
-  if (
-    model === 1 ||
-    /portfolio|website|html|code/.test(prompt) ||
-    assistant === "Code Tutor" ||
-    tools.includes("Code")
-  )
+  if (/portfolio|website|html|double an array/.test(prompt))
     return /javascript|function|array/.test(prompt) || tools.includes("Code")
       ? "Here’s a JavaScript example that doubles each value.\n\n```javascript\nconst numbers = [2, 4, 8];\nconsole.log(numbers.map(n => n * 2));\n```"
       : 'Here’s a responsive starting point.\n\n```html\n<main>\n  <p>DESIGN & DEVELOPMENT</p>\n  <h1>Selected work</h1>\n  <p>I build fast, accessible websites for small businesses.</p>\n  <a href="mailto:hello@example.com">Get in touch</a>\n</main>\n```\n\nAdd your strongest project first and describe the result for the client.';
@@ -153,11 +209,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
     );
   if (/internet/.test(prompt))
     return "Imagine sending a letter to a library. You ask for a picture, and the librarian sends it back in a bunch of little envelopes.\n\nThe **internet** is like all the roads those envelopes travel on. Your device puts the pieces back together so you can see the picture.";
-  if (
-    /business|plan/.test(prompt) ||
-    assistant === "Business Planner" ||
-    model === 4
-  )
+  if (/business|plan/.test(prompt) || assistant === "Business Planner")
     return (
       "Let’s start with one goal" +
       (text.split(/idea is /i)[1]
@@ -199,9 +251,5 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       (settings.nickname ? " " + settings.nickname.split(" ")[0] : "") +
       "! What would you like to work on today?"
     );
-  return (
-    "What outcome would you like for “" +
-    text.slice(0, 120) +
-    "”? I can help with an email, business plan, birthday schedule or website in local mode. You can also connect an assistant service in Settings for open-ended questions."
-  );
+  return "I can’t finish that right now. Please try again in a moment.";
 }
