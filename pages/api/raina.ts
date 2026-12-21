@@ -88,7 +88,7 @@ export default async function handler(
   if (!empty.length) return res.status(429).end();
   const slot = "slot" + empty[Math.floor(Math.random() * empty.length)];
   const id = randomUUID();
-  await cache.set("busy-" + client, true, { ttl: 3 });
+  await cache.set("busy-" + client, id, { ttl: 3 });
   await cache.set(
     slot,
     { id, body: b, until: Date.now() + 45000 },
@@ -99,6 +99,8 @@ export default async function handler(
     const result = await cache.get("reply-" + id);
     if (result) {
       await cache.delete("reply-" + id);
+      if ((await cache.get("busy-" + client)) === id)
+        await cache.delete("busy-" + client);
       return res.json(result);
     }
   }
