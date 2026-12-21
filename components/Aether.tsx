@@ -173,18 +173,84 @@ function Device({
     [ping, latency] = useState(0),
     [pass, pw] = useState("");
   const generation = useRef(0);
+  const [connecting, setConnecting] = useState(false);
+  async function useTerminal() {
+    if (connecting) return;
+    setConnecting(true);
+    say("");
+    try {
+      if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+        const data = await request("local-mt5", "connect", { current: true });
+        if (data.status !== "Connected") throw Error();
+        status(data);
+        link("local-mt5");
+        backScreen();
+        return;
+      }
+      if (location.hostname !== "raina-chat.vercel.app") throw Error();
+      const popup = window.open(
+        "http://127.0.0.1:3030/fxi-approve",
+        "fxiApproval",
+        "popup,width=470,height=550",
+      );
+      if (!popup) {
+        say("Allow the connection window, then try again.");
+        return;
+      }
+      await new Promise<void>((resolve, reject) => {
+        function finish(ok: boolean) {
+          clearInterval(timer);
+          window.removeEventListener("message", receive);
+          ok ? resolve() : reject(Error());
+        }
+        function receive(e: MessageEvent) {
+          if (
+            e.origin !== "http://127.0.0.1:3030" ||
+            e.source !== popup ||
+            e.data?.type !== "fxi-approved" ||
+            !/^[a-f0-9]{64}$/.test(e.data.session)
+          )
+            return;
+          sessionStorage.setItem("fxi-view", e.data.session);
+          finish(true);
+        }
+        window.addEventListener("message", receive);
+        const end = Date.now() + 90000;
+        const timer = setInterval(() => {
+          if (popup.closed || Date.now() > end) finish(false);
+        }, 600);
+      });
+      const data = await request("desktop-mt5", "status");
+      if (data.status !== "Connected") throw Error();
+      link("desktop-mt5");
+      status(data);
+      backScreen();
+    } catch {
+      say(
+        "Open MT5 and Raina on this Windows PC. Allow local access in your browser and try again.",
+      );
+    } finally {
+      setConnecting(false);
+    }
+  }
   async function refresh(first = false) {
+    const target =
+      i === 0 &&
+      !cfg.url?.trim() &&
+      ["localhost", "127.0.0.1"].includes(location.hostname)
+        ? "local-mt5"
+        : cfg.url;
     const g = ++generation.current,
       start = performance.now();
     try {
       const value = await (first
-        ? [fx, car, house][i].connect(cfg.url, { ...cfg, password: pass })
+        ? [fx, car, house][i].connect(target, { ...cfg, password: pass })
         : request(url, "status"));
       if (g !== generation.current) return;
       if (!["Connected", "VPS Offline", "Disconnected"].includes(value.status))
         throw Error("Invalid gateway response");
       if (first) {
-        link(cfg.url);
+        link(target);
         pw("");
         if (i === 0 && value.status === "Connected") backScreen();
       }
@@ -194,14 +260,22 @@ function Device({
     } catch (e) {
       if (g === generation.current) {
         status(undefined);
-        say(String(e));
+        say(
+          i === 0
+            ? "I couldn’t connect to MT5. Check your details and try again."
+            : String(e),
+        );
       }
     }
   }
   useEffect(() => {
     if (!url) return;
+    if (url === "desktop-mt5" && !sessionStorage.getItem("fxi-view")) {
+      link("");
+      return;
+    }
     refresh();
-    const id = setInterval(() => refresh(), 15000);
+    const id = setInterval(() => refresh(), i === 0 ? 5000 : 15000);
     return () => {
       generation.current++;
       clearInterval(id);
@@ -269,7 +343,7 @@ function Device({
             )}
           </div>
           {!live && <p>Connect to see live data</p>}
-          {url ? (
+          {url && (!["desktop-mt5", "local-mt5"].includes(url) || live) ? (
             <button
               onClick={async () => {
                 const old = url;
@@ -279,7 +353,10 @@ function Device({
                 try {
                   await request(old, "disconnect");
                 } catch {
-                  say("Disconnected locally. Check your remote session.");
+                  say("Disconnected on this device.");
+                } finally {
+                  if (old === "desktop-mt5")
+                    sessionStorage.removeItem("fxi-view");
                 }
               }}
             >
@@ -287,37 +364,67 @@ function Device({
             </button>
           ) : (
             <div>
-              <b>Connect {["MT5", "tracker", "home"][i]}</b>
-              {[
-                "url",
-                ...[
-                  ["Broker", "Login", "Server"],
-                  ["Device ID", "SIM number"],
-                  ["Gate ID", "Lights ID", "Plug ID", "Camera ID"],
-                ][i],
-              ].map((k) => (
-                <label key={k}>
-                  {k === "url" ? "Trusted HTTPS gateway" : k}
-                  <input
-                    value={cfg[k] || ""}
-                    onChange={(e) => update({ ...cfg, [k]: e.target.value })}
-                  />
-                </label>
-              ))}
               {!i && (
-                <label>
-                  MT5 password
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    value={pass}
-                    onChange={(e) => pw(e.target.value)}
-                  />
-                </label>
+                <>
+                  <h2 className="text-xl font-semibold">
+                    Use your open MT5 account
+                  </h2>
+                  <p>
+                    Open MetaTrader 5 on this Windows PC and select your broker
+                    account. Keep the Raina desktop service running.
+                  </p>
+                  <button
+                    className="primary"
+                    disabled={connecting}
+                    onClick={useTerminal}
+                  >
+                    {connecting ? "Waiting for approval…" : "Connect open MT5"}
+                  </button>
+                  <p>
+                    <small>
+                      View balance and open trades only. Your password stays in
+                      MT5. On mobile, use your paired broker service below.
+                    </small>
+                  </p>
+                </>
               )}
-              <button className="primary" onClick={() => refresh(true)}>
-                Connect
-              </button>
+              <details open={i !== 0}>
+                <summary>
+                  {!i
+                    ? "Advanced · Existing broker service"
+                    : "Connection details"}
+                </summary>
+                {[
+                  "url",
+                  ...[
+                    ["Broker", "Login", "Server"],
+                    ["Device ID", "SIM number"],
+                    ["Gate ID", "Lights ID", "Plug ID", "Camera ID"],
+                  ][i],
+                ].map((k) => (
+                  <label key={k}>
+                    {k === "url" ? "Trusted HTTPS gateway" : k}
+                    <input
+                      value={cfg[k] || ""}
+                      onChange={(e) => update({ ...cfg, [k]: e.target.value })}
+                    />
+                  </label>
+                ))}
+                {!i && (
+                  <label>
+                    MT5 password
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      value={pass}
+                      onChange={(e) => pw(e.target.value)}
+                    />
+                  </label>
+                )}
+                <button className="primary" onClick={() => refresh(true)}>
+                  Connect
+                </button>
+              </details>
             </div>
           )}
           {msg && <p role="alert">{msg}</p>}

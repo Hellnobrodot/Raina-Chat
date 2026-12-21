@@ -1,3 +1,41 @@
+import { useEffect } from "react";
+import { request } from "@/lib/worlds/api";
+function AccountBalance() {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+    let mounted = true;
+    async function update() {
+      try {
+        if (!local && !sessionStorage.getItem("fxi-view")) {
+          if (mounted) setLabel("");
+          return;
+        }
+        const a = await request(local ? "local-mt5" : "desktop-mt5", "status");
+        if (mounted)
+          setLabel(
+            a.status === "Connected" && typeof a.balance === "number"
+              ? a.balance.toFixed(2) +
+                  " " +
+                  (a.currency || "") +
+                  (a.positions ? " · " + a.positions.length + " open" : "")
+              : "",
+          );
+      } catch {
+        if (mounted) setLabel("");
+      }
+    }
+    update();
+    const timer = setInterval(update, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
+  return label ? (
+    <small style={{ textAlign: "center" }}>MT5 balance · {label}</small>
+  ) : null;
+}
 import Temporary from "./Temporary";
 import { Mark } from "./Mark";
 import { useRef, useState, useLayoutEffect } from "react";
@@ -216,6 +254,7 @@ export default function Chat() {
           />
         </div>
       )}
+      <AccountBalance />
       <Composer />
       {r.canvas && (
         <section className="canvas">

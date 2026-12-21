@@ -199,14 +199,50 @@ export function Forex({
       {!page && (
         <>
           <button className="cover balance" onClick={() => go("Performance")}>
-            <small>MT5 balance · USD</small>
-            <strong>{Number.isFinite(balance) ? money(balance) : "—"}</strong>
+            <small>MT5 balance · {live?.currency || "USD"}</small>
+            <strong>
+              {Number.isFinite(balance) ? balance.toFixed(2) : "—"}
+            </strong>
             <span>Equity {live?.equity ?? "—"}</span>
             <div className="flex justify-between mt-5">
               <span>Today {Number.isFinite(pnl) ? money(pnl) : "—"}</span>
               <span>{Number.isFinite(count) ? count : "—"} trades</span>
             </div>
           </button>
+          {live?.positions && (
+            <section className="glass" aria-label="MT5 open positions">
+              <b>Open positions · {live.positions.length}</b>
+              <p>
+                <small>
+                  {live.demo ? "Demo account" : "Broker account"} · View only ·
+                  Updates every 5 seconds
+                </small>
+              </p>
+              {!live.positions.length && <p>No open positions.</p>}
+              {live.positions.map((p, index) => (
+                <div
+                  key={index}
+                  style={{
+                    padding: "12px 0",
+                    borderTop: "1px solid #8092a944",
+                  }}
+                >
+                  <div className="flex justify-between">
+                    <b>
+                      {p.symbol} · {p.side}
+                    </b>
+                    <strong>
+                      {p.pnl > 0 ? "+" : ""}
+                      {p.pnl.toFixed(2)} {live.currency}
+                    </strong>
+                  </div>
+                  <small>
+                    {p.lots} lots · Entry {p.entry} · Now {p.price}
+                  </small>
+                </div>
+              ))}
+            </section>
+          )}
           <div className="tiles">
             <Tile
               icon={ScanLine}
@@ -322,6 +358,12 @@ export function Forex({
       {page === "Trading mode" && (
         <div className="glass">
           <h2 className="text-xl font-semibold">FXI setup</h2>
+          {live && !live.riskEnforced && (
+            <p>
+              This connection shows trades opened in MT5. Automatic trading is
+              unavailable here.
+            </p>
+          )}
           <Pick
             label="Market"
             items={markets}
@@ -369,7 +411,9 @@ export function Forex({
               <button
                 className={mode === n ? "primary" : "pill"}
                 key={n}
-                disabled={busy || (!live && n !== "Off")}
+                disabled={
+                  busy || ((!live || !live.riskEnforced) && n !== "Off")
+                }
                 onClick={async () => {
                   if (n === mode) return;
                   if (mode === "Live auto scalp" || live?.autoActive)

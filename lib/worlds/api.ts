@@ -12,6 +12,16 @@ export type Snapshot = {
   riskEnforced?: boolean;
   autoActive?: boolean;
   status: "Connected" | "VPS Offline" | "Disconnected";
+  demo?: boolean;
+  positions?: {
+    symbol: string;
+    side: "Buy" | "Sell";
+    lots: number;
+    entry: number;
+    price: number;
+    pnl: number;
+  }[];
+  currency?: string;
   balance?: number;
   equity?: number;
   margin?: number;
@@ -47,6 +57,44 @@ export async function request(
   action: string,
   body: object = {},
 ): Promise<Snapshot> {
+  if (base === "desktop-mt5") {
+    if (!["status", "quote", "disconnect"].includes(action))
+      throw Error("View only");
+    const session = sessionStorage.getItem("fxi-view");
+    if (!session) return { status: "Disconnected" };
+    const response = await fetch("http://127.0.0.1:3030/api/fxi/" + action, {
+      method: "POST",
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json", "X-FXI-Session": session },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!response.ok) throw Error("Open MT5 and try again.");
+    const data = await response.json();
+    if (data.status === "Disconnected") sessionStorage.removeItem("fxi-view");
+    return data;
+  }
+  if (
+    base === "local-mt5" &&
+    ["localhost", "127.0.0.1"].includes(location.hostname)
+  ) {
+    const res = await fetch("/api/fxi/" + action, {
+      method: "POST",
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json", "X-Raina-Chat": "1" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok)
+      throw Error(
+        "I couldn’t reach MT5. Check your login and broker server, then try again.",
+      );
+    return res.json();
+  }
   const url = new URL(base);
   if (
     url.protocol !== "https:" ||
