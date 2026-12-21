@@ -123,11 +123,42 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       "Hey there. Want to chat?",
       "I’m listening. What’s up?",
     ];
-    const recent = new Set(messages.slice(-10).map((m) => m.text));
-    return (
-      options.find((t) => !recent.has(t)) ||
-      options[Math.floor(Math.random() * options.length)]
+    const previous = messages.slice(0, -1);
+    const topic = previous.filter((m) => m.role === "user").at(-1)?.text || "";
+    const recent = new Set(
+      previous
+        .filter((m) => m.role === "assistant")
+        .slice(-20)
+        .map((m) => m.text),
     );
+    const specific = /website|portfolio|python|coding/i.test(topic)
+      ? "Hey! Want to pick up the project where we left off?"
+      : /sad|rough day|lonely/i.test(topic)
+        ? "Hey, I’m here. How are you feeling now?"
+        : "";
+    if (specific && !recent.has(specific)) return specific;
+    options.push(
+      "Hey, how’s life treating you?",
+      "What’s new with you?",
+      "Hi again! What are you up to?",
+      "All good here. How about you?",
+      "Hey! What made you smile today?",
+      "Yo! How’s it going?",
+      "I’m here. Take your time.",
+      "What’s happening in your world?",
+      "Hey! How’s the day been so far?",
+      "Good to hear from you. What’s new?",
+      "What are we getting into today?",
+      "Hey, you’ve got my attention.",
+      "I’m all ears. How are you doing?",
+      "Hey! What have you been working on?",
+      "Just hanging out here. How about you?",
+      "Hi there! Got a question or just saying hey?",
+      "Hey again. We can just chat, too.",
+      "Sup! What’s the mood today?",
+    );
+    const fresh = options.filter((t) => !recent.has(t));
+    return fresh[Math.floor(Math.random() * fresh.length)];
   }
   if (/^(thanks|thank you)[!. ]*$/.test(prompt)) return "You’re welcome!";
   if (/how (can|do) i (make a decision|choose)/.test(prompt))
@@ -192,6 +223,23 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       text +
       "\n```"
     );
+  if (
+    /portfolio/.test(prompt) &&
+    /build|create|make|code|design/.test(prompt)
+  ) {
+    return [
+      "Save this as **index.html** and open it in a browser. Replace the sample projects and email with your own.",
+      "",
+      "```html",
+      '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Alex Morgan · Portfolio</title>',
+      "<style>*{box-sizing:border-box}body{margin:auto;max-width:72rem;padding:6vw;background:#f6f4ed;color:#16332d;font:1.15rem/1.6 system-ui}h1{font-size:clamp(3rem,9vw,7rem);line-height:1;letter-spacing:-.06em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}article{padding:2rem;background:#c6e8df;border-radius:1rem}article+article{background:#f5ce99}a{color:inherit}footer{margin-top:3rem}</style></head>",
+      "<body><header>Alex Morgan · Web designer</header><main><h1>Simple sites for small teams.</h1><p>I design and build accessible websites that work on every screen.</p>",
+      "<h2>Selected projects</h2><section><article><h3>Field Notes</h3><p>A searchable journal for a community garden.</p></article><article><h3>Studio North</h3><p>A photography portfolio with a mobile-first gallery.</p></article></section></main>",
+      '<footer><a href="mailto:hello@example.com">Get in touch</a></footer></body></html>',
+      "```",
+    ].join("\n");
+  }
   if (/portfolio|website|html|double an array/.test(prompt))
     return /javascript|function|array/.test(prompt) || tools.includes("Code")
       ? "Here’s a JavaScript example that doubles each value.\n\n```javascript\nconst numbers = [2, 4, 8];\nconsole.log(numbers.map(n => n * 2));\n```"
