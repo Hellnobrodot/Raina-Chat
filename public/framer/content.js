@@ -1130,6 +1130,15 @@
     },
   };
   const common = {
+    "Turn a small idea into working software.":
+      "Build branch dashboards and payment trackers.",
+    "Plan, build, and refine your next website.":
+      "Build a website and plan its launch campaign.",
+    "Explore architecture and defensive practices.":
+      "Plan cybersecurity controls and incident response.",
+    "Understand vulnerabilities in labs you own or may test.":
+      "Define permissions and track fixes after a review.",
+
     "Choose Start for free and sign in with your test account to open the chat workspace.":
       "Choose Start for free and sign in with your username and password.",
     "Yes. The test account gives you free access to the chat workspace.":
@@ -1474,9 +1483,19 @@
       chunks[i].textContent = part + (part && end < words.length ? " " : "");
     }
   }
+  const stageImages = {
+    projects: "bank",
+    design: "web",
+    review: "security",
+  };
   function picture(el, name) {
     if (!el || !name || el.dataset.screen === name) return;
     el.dataset.screen = name;
+    const scene = el.dataset.framerName === "Stage" && stageImages[name];
+    if (scene) {
+      el.style.setProperty("--scene", "url(/studio/" + scene + ".webp)");
+      el.dataset.scene = scene;
+    }
     el.style.setProperty("--desktop", "url(" + shot(name) + ")");
     el.style.setProperty("--phone", "url(" + shot(name, "mobile") + ")");
     el.setAttribute("aria-label", titles[name] + " in Raina");
@@ -1501,7 +1520,7 @@
     const value = clean(el.textContent);
     if (el.closest(".framer-b0siyo")) return write(el, "01");
     if (el.closest(".framer-11uqdf6")) return write(el, "Owner");
-    if (!value || el.closest(".raina-article")) return;
+    if (!value || el.closest(".raina-article,.studio")) return;
     if (labels.get(el)?.value === value) return;
     const sec = el.closest("section[class]");
     let copy;
@@ -1645,12 +1664,220 @@
     terms: "Terms",
   };
 
+  const guides = window.rainaGuides || {};
+  const guideList = Object.entries(guides);
+  function showGuide(root, slug) {
+    const body = get(root, ".framer-1mghwhj");
+    if (!body) return;
+    const [image, category, title, intro, ...paragraphs] = guides[slug];
+    write(get(root, "h1"), title);
+    write(get(root, ".framer-1q8clu2 p"), intro);
+    const cover = get(root, ".framer-690rgp img");
+    if (cover && !cover.dataset.guide) {
+      cover.removeAttribute("srcset");
+      cover.src = "/studio/" + image + ".webp";
+      cover.alt = category;
+      cover.dataset.guide = slug;
+    }
+    if (body.dataset.article === slug) return;
+    body.dataset.article = slug;
+    const inner = document.createElement("article");
+    inner.className = "raina-article";
+    paragraphs.forEach((text, i) => {
+      const block = document.createElement(i % 2 ? "p" : "h2");
+      block.textContent = text;
+      inner.append(block);
+    });
+    const next =
+      guideList[
+        (guideList.findIndex(([id]) => id === slug) + 1) % guideList.length
+      ];
+    inner.insertAdjacentHTML(
+      "beforeend",
+      '<a href="/blog/' +
+        next[0] +
+        '">Next guide · ' +
+        next[1][2] +
+        ' →</a><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a>',
+    );
+    body.querySelector(".raina-article")?.remove();
+    body.append(inner);
+  }
+  function addStudio(root, anchor, id, markup) {
+    const host = get(root, anchor);
+    if (!host || host.parentElement.querySelector("#" + id)) return;
+    const section = document.createElement("section");
+    section.className = "studio";
+    section.id = id;
+    section.innerHTML = markup;
+    host.before(section);
+    const row = section.querySelector(".studio-row");
+    if (row) {
+      const move = (dir) =>
+        row.scrollBy({
+          left: dir * (row.children[1].offsetLeft - row.children[0].offsetLeft),
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      const buttons = section.querySelectorAll("button");
+      buttons[0].onclick = () => move(-1);
+      buttons[1].onclick = () => move(1);
+      const update = () => {
+        buttons[0].disabled = row.scrollLeft < 2;
+        buttons[1].disabled =
+          row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+      };
+      row.onscroll = update;
+      update();
+      let drag;
+      row.onpointerdown = (e) => {
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        drag = { x: e.clientX, left: row.scrollLeft };
+      };
+      row.onpointermove = (e) => {
+        if (!drag || !(e.buttons & 1) || Math.abs(e.clientX - drag.x) < 5)
+          return;
+        row.setPointerCapture(e.pointerId);
+        row.classList.add("dragging");
+        row.scrollLeft = drag.left + drag.x - e.clientX;
+      };
+      row.onpointerup = row.onpointercancel = () => {
+        drag = null;
+        row.classList.remove("dragging");
+      };
+    }
+  }
+  const controls =
+    '<div class="studio-controls"><button aria-label="Previous" type="button">←</button><button aria-label="Next" type="button">→</button></div>';
+  const card = ([slug, [img, topic, title]]) =>
+    '<a draggable="false" href="/blog/' +
+    slug +
+    '"><img draggable="false" loading="lazy" src="/studio/' +
+    img +
+    '.webp" alt=""><small>' +
+    topic +
+    "</small><strong>" +
+    title +
+    " ↗</strong></a>";
+  const intro =
+    '<small>Enterprise systems</small><div class="studio-title"><h2>What can you build with Raina?</h2>' +
+    controls +
+    "</div>";
+  const systems =
+    intro +
+    '<div class="studio-row" tabindex="0">' +
+    guideList.slice(0, 6).map(card).join("") +
+    "</div>";
+  const tools = [
+    [
+      "code",
+      "Banking software",
+      "Match payments and flag discrepancies.",
+      "banking-systems",
+    ],
+    [
+      "protect",
+      "Cybersecurity",
+      "Turn approved reviews into tracked fixes.",
+      "cybersecurity",
+    ],
+    [
+      "paint",
+      "Website design",
+      "Design a storefront and plan its launch.",
+      "website-launch",
+    ],
+    [
+      "chart",
+      "Operations",
+      "Track inventory across branches.",
+      "inventory-tracker",
+    ],
+  ];
+  const rack =
+    '<small>Raina tools</small><div class="studio-title"><h2>One workspace, many skills.</h2>' +
+    controls +
+    '</div><div class="studio-row charms" tabindex="0">' +
+    tools
+      .map(
+        ([img, title, text, slug]) =>
+          '<a draggable="false" href="/blog/' +
+          slug +
+          '"><img draggable="false" loading="lazy" src="/studio/' +
+          img +
+          '.png" alt=""><strong>' +
+          title +
+          " ↗</strong><p>" +
+          text +
+          "</p></a>",
+      )
+      .join("") +
+    '</div><div class="studio-hint"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5c1-2 3-1 3 0 1-1 3 0 3 1 2-1 3 1 3 2l-1 5q-1 3-4 3h-4q-2 0-4-3l-4-5q0-3 3-1l2 2M2 6h4M4 4 2 6l2 2M14 6h7m-2-2 2 2-2 2"/></svg> Swipe or drag to explore</div>';
+  function studio(root, slug) {
+    if (!slug || slug === "solutions" || slug === "customers") {
+      addStudio(
+        root,
+        slug === "solutions"
+          ? ".framer-ls5o8c"
+          : slug === "customers"
+            ? "section:nth-of-type(2)"
+            : ".framer-1qa9a9w",
+        "systems",
+        systems,
+      );
+      addStudio(
+        root,
+        slug === "solutions" ? ".framer-l4qyz2" : ".framer-dlz438",
+        "skills",
+        rack,
+      );
+    }
+    if (slug === "blog") {
+      addStudio(
+        root,
+        ".framer-93viwm",
+        "guides",
+        '<small>Field guides</small><div class="studio-title"><h2>Inside enterprise AI.</h2></div><div class="studio-grid">' +
+          [
+            guideList[6],
+            guideList[1],
+            ...guideList.filter((_, i) => i !== 6 && i !== 1),
+          ]
+            .map(card)
+            .join("") +
+          "</div>",
+      );
+    }
+    if (!slug || slug === "pricing" || slug === "blog") {
+      addStudio(
+        root,
+        !slug
+          ? ".framer-1e6kes8"
+          : slug === "blog"
+            ? ".framer-34oq7j"
+            : ".framer-2vz57h",
+        "access",
+        '<div class="toys"><img loading="lazy" src="/studio/' +
+          (slug ? "maker" : "raina") +
+          '.png" alt="Raina mascot"><img loading="lazy" src="/studio/' +
+          (slug ? "star" : "love") +
+          '.png" alt=""></div><div><small>Enterprise access</small><h2>Why limit an uncensored model?</h2><p>For banks and security teams, open discussion needs clear boundaries. Only approved Enterprise and Institution teams qualify. Ethical hacking still requires written permission from the system owner.</p><a href="/blog/uncensored-model">Read the access guide →</a></div>',
+      );
+    }
+  }
+
   function refresh() {
     const root = document.getElementById("main");
     if (!root) return;
+    if (window.rainaGuideURL && get(root, ".framer-1mghwhj")) {
+      history.replaceState(history.state, "", window.rainaGuideURL);
+      delete window.rainaGuideURL;
+    }
     const path = location.pathname.split("/").filter(Boolean);
     const slug = path.at(-1);
     const title =
+      guides[slug]?.[2] ||
       articles[slug]?.[path[0] === "solutions" ? 2 : 1] ||
       nav[slug] ||
       "Coding, design and security";
@@ -1724,7 +1951,9 @@
       img.alt = "";
       img.dataset.example = "true";
     }
-    if (path.length === 2 && articles[slug]) article(root, articles[slug]);
+    if (path.length === 2 && guides[slug]) showGuide(root, slug);
+    else if (path.length === 2 && articles[slug]) article(root, articles[slug]);
+    else studio(root, slug);
   }
   let scheduled = false;
   function schedule() {

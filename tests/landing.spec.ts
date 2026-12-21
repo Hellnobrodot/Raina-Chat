@@ -145,3 +145,38 @@ test("phone pages use Raina content and omit template addresses", async ({
   await expect(page.locator("footer")).toContainText("Twitter");
   await expect(page.locator('footer a[href*="viyako" i]')).toHaveCount(0);
 });
+
+test("enterprise guides use Framer articles and swipeable tool links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/solutions");
+  const row = page.locator("#skills .charms");
+  await page.locator("#skills [aria-label=Next]").click();
+  await expect
+    .poll(() => row.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(100);
+  await row.locator('[href="/blog/cybersecurity"]').click();
+  await expect(page.locator(".raina-article")).toContainText(
+    "Build a remediation tracker",
+  );
+  await expect(page).toHaveURL(/blog\/cybersecurity$/);
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText(
+    "Ethical hacking starts with permission",
+  );
+  await page.goto("/blog");
+  await expect(page.locator("#guides a")).toHaveCount(10);
+  await page.locator("#guides a").first().click();
+  await expect(page.locator(".raina-article")).toContainText(
+    "Access is not a license",
+  );
+  await expect(page.locator(".framer-690rgp img")).toHaveAttribute(
+    "src",
+    "/studio/security.webp",
+  );
+  await page.locator('.raina-article a[href="/terms"]').click();
+  await expect(page.locator("body")).toContainText("prior written permission");
+  await page.goto("/privacy");
+  await expect(page.locator("body")).toContainText("Vercel hosts this site");
+});

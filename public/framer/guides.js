@@ -1,0 +1,140 @@
+// Each guide uses the published Framer article layout and its original motion.
+window.rainaGuides = {
+  "banking-systems": [
+    "bank",
+    "Banking",
+    "Build a payment reconciliation system",
+    "A customer sees a debit. The recipient has no credit. Give the branch team a way to trace the transfer without asking for a full account statement.",
+    "Two records, one decision",
+    "Start with a fictional bank ledger and a settlement file. Ask Raina to sketch a matching service using a transfer reference, amount in pesewas and settlement date. The service should flag a missing entry, a duplicate reference or an amount difference. Keep the original records intact.",
+    "Give every exception an owner",
+    "Design a queue with the branch, elapsed time and next action. An analyst can attach evidence and recommend a correction. A second person approves it. The record should show who made each decision and when. Never let an AI-generated suggestion move money.",
+    "Try it with Raina",
+    "“Draft a data model and acceptance tests for a reconciliation queue. Include a GH₵250 transfer that settles the next morning, two identical imports and a reversal. Show which cases require a second reviewer.”",
+  ],
+  cybersecurity: [
+    "security",
+    "Cybersecurity",
+    "Ethical hacking starts with permission",
+    "A bank can commission a security review of its own application. That authority ends at the boundary of the approved work.",
+    "Define the boundary",
+    "Before an engagement, the institution and its security lead should agree in writing on ownership, timing, privacy limits, who can stop work and how to report a concern. An outside processor, a customer’s device and a partner network each have their own owners.",
+    "Build a remediation tracker",
+    "Raina can help a defensive team turn existing, sanitized findings into a queue. Give each record a business impact, owner, due date, proposed fix and independent reviewer. Keep confidential evidence in the organization’s approved repository. A ticket can reference it without copying it into chat.",
+    "Close with evidence",
+    "When an engineer records a change, ask a second reviewer to confirm the intended control is working. Keep the ticket open if evidence is missing. Use a weekly report to show overdue work, accepted risks and the teams responsible for the next decision.",
+  ],
+  "fleet-tracking": [
+    "fleet",
+    "Logistics",
+    "Track dispatches across a fleet",
+    "When a delivery is late, the person answering the phone needs the last confirmed handoff and the next expected update.",
+    "Follow the shipment",
+    "Build an event timeline around a parcel identifier. A depot scan opens the trip, a loading scan assigns a vehicle and a delivery receipt closes it. Ask Raina to model the difference between a missing scan and a confirmed delay.",
+    "Design for an offline depot",
+    "The driver’s app can queue events until a connection returns. Keep the original event time and a unique receipt number. A repeated upload should never count as a second delivery. Label stale information clearly in the dispatch view.",
+    "Protect the people involved",
+    "Show customers only the status of their own consignment. Avoid collecting continuous personal location histories. Where fleet location is necessary, establish a lawful basis, inform workers, limit access and define when the information will expire.",
+  ],
+  "hospital-operations": [
+    "health",
+    "Healthcare",
+    "Keep hospital equipment available",
+    "A mobile ultrasound unit can be in the building and still be unavailable. The ward needs to know whether it is in use, awaiting cleaning or due for maintenance.",
+    "Model the handoff",
+    "Ask Raina for a register of equipment IDs, wards, last service dates and current status. Design a handoff that requires the receiving ward to acknowledge the unit. No patient record is needed to answer a question about equipment availability.",
+    "Make unsafe states visible",
+    "An overdue service or unresolved fault should take a device out of the available list. Give engineering staff a separate queue where they can record repairs and a qualified reviewer can release equipment back into service.",
+    "Check the edge cases",
+    "What happens when two wards reserve the same device or a technician takes it out of service mid-booking? Ask Raina to draft tests for conflicting requests and a clear explanation staff can read during a busy shift.",
+  ],
+  "website-launch": [
+    "web",
+    "Web development",
+    "Build a website and bring people to it",
+    "A new site needs a clear path from the first search to a meaningful action. Plan the page and its promotion together.",
+    "Start with one visitor",
+    "Imagine a business owner searching for a bank branch that opens on Saturday. Ask Raina to design a fast mobile page with verified hours, directions and a call button. Build the first version with semantic HTML, keyboard navigation and a layout that still works at 200% zoom.",
+    "Prepare the launch",
+    "Ask for a concise search title, a useful description, social preview copy and three launch posts for different audiences. Include a sitemap and links from related pages. Have the branch confirm the hours before anyone publishes the campaign.",
+    "Measure a useful action",
+    "Compare direction requests or completed inquiries with visits from each channel. Use aggregate counts where possible and get any required consent. Raina can help interpret a campaign report and suggest the next headline to test. Publishing and ad spending stay with your team.",
+  ],
+  "service-monitoring": [
+    "cloud",
+    "Infrastructure",
+    "Design a 24/7 service dashboard",
+    "A green server light says little about whether a customer can complete a transfer. Pick a service outcome and decide who responds when it degrades.",
+    "Measure what customers experience",
+    "Design a dashboard for completion rate, processing delay and pending items. Show when each source last reported. A stale feed should read “No recent data” instead of making a quiet outage look healthy.",
+    "Make each alert actionable",
+    "Ask Raina to draft a handover template with impact, owner, next update and escalation contact. Group repeated notifications into one incident. Separate an internal engineering note from the customer-facing status message.",
+    "Connect the operating team",
+    "Continuous coverage requires deployed monitoring, approved integrations and a staffed response schedule. Raina can help design the system and draft its runbooks. A chat session alone cannot watch a production environment around the clock.",
+  ],
+  "uncensored-model": [
+    "security",
+    "Enterprise access",
+    "What uncensored means at Raina",
+    "Raina reserves its uncensored model for approved Enterprise and Institution teams. Why limit access when a wider range of discussion can be useful?",
+    "Room for difficult questions",
+    "A security lead may need to describe a serious incident in plain language. An engineer may need to explain an uncomfortable design failure to the board. Teams need space to discuss risks candidly and weigh the consequences of a decision.",
+    "Why approval matters",
+    "An enterprise can name an accountable sponsor, set boundaries on data use and provide a route for escalation. Before granting access, the organization should agree on who can use the model, for what purpose and how its outputs will be reviewed. Free chat excludes this model.",
+    "Access is not a license",
+    "A model can produce an answer without knowing who owns a system. Paying for access never grants permission to enter it, track someone, disclose private data or violate a contract. If authority is uncertain, pause and ask the owner. The same rules apply to banks, contractors and internal teams.",
+  ],
+  "enterprise-access": [
+    "bank",
+    "Governance",
+    "Who should have access to a bank dashboard?",
+    "When a temporary assignment ends, permissions often outlast the work. Build an access review that makes temporary access expire by design.",
+    "Start with a business reason",
+    "A branch analyst needs dispute totals for two weeks. Ask Raina for a request form that records the purpose, start and end date, manager and dataset. A summary report may meet the need without exposing account-level details.",
+    "Separate responsibility",
+    "The requester describes the task, the data owner chooses the minimum role and a different person approves the change. Record the reason for an exception. A job title alone cannot authorize access to every branch.",
+    "Plan the last day first",
+    "Have the system flag expiring grants for their owners. If a role must continue, require a new reason and end date. Ask Raina to design a monthly report showing remaining exceptions and overdue decisions without including customer records.",
+  ],
+  "inventory-tracker": [
+    "fleet",
+    "Supply chain",
+    "Build a stock tracker across branches",
+    "One branch is out of stock while another has a surplus. Give both teams the same view of what is available, reserved and in transit.",
+    "Record movements",
+    "Start with receipts, allocations, transfers and adjustments. Each event needs an item, quantity, branch and responsible person. Ask Raina to design a ledger where a correction creates a new record and the original remains visible.",
+    "Separate a promise from a delivery",
+    "If one branch ships twelve units, show them in transit until the receiving branch confirms the count. A discrepancy should open a review for the missing units. It should never silently revise yesterday’s figures.",
+    "Use the history",
+    "Ask Raina to compare a reorder threshold against a sample month of demand and supplier lead times. Review unexpected recommendations with the purchasing team before placing an order.",
+  ],
+  "incident-communications": [
+    "cloud",
+    "Operations",
+    "Write an incident update people can use",
+    "A delayed payment leaves customers wondering whether to try again. A useful update explains what is known, what to do and when the next update will arrive.",
+    "Separate fact from theory",
+    "Give Raina a sanitized timeline. Remove names, account numbers and internal system details. Ask it to distinguish confirmed customer impact from possible causes and flag any statement without evidence.",
+    "Draft the message",
+    "“Some transfers submitted after 09:00 GMT are taking longer than usual. If your transfer is pending, please check its status before submitting another request. Our next update will be at 10:30 GMT.” Replace every detail with verified facts and obtain approval before publishing.",
+    "Keep the record",
+    "Store the approved message, channel, reviewer and publication time. After recovery, reconcile outstanding transactions before declaring the issue closed. Capture the unanswered questions for the next revision of the response plan.",
+  ],
+};
+// Framer resolves the CMS layout from a published slug during bootstrap.
+// Restore the public guide URL as soon as the article host mounts.
+const guidePath = location.pathname.split("/").filter(Boolean);
+if (
+  guidePath.length === 2 &&
+  guidePath[0] === "blog" &&
+  Object.hasOwn(window.rainaGuides, guidePath[1])
+) {
+  window.rainaGuideURL = location.href;
+  history.replaceState(
+    history.state,
+    "",
+    "/blog/how-to-close-the-month-in-two-days" +
+      location.search +
+      location.hash,
+  );
+}
