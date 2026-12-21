@@ -418,7 +418,8 @@ export function useWorkspace() {
       toast("Could not load local storage");
     }
     if (!db.settings.homeLaunch) {
-      if (db.settings.start !== "OPK" && db.settings.start !== "Chat") db.settings.start = "Home";
+      if (db.settings.start !== "OPK" && db.settings.start !== "Chat")
+        db.settings.start = "Home";
       db.settings.homeLaunch = true;
     }
     db.settings.accent = "#0466C8";
@@ -441,7 +442,7 @@ export function useWorkspace() {
                 "library",
                 "images",
                 "explore",
-                "sora",
+                "raina-motion",
                 "projects",
                 "new",
               ].includes(kind) ||
@@ -689,7 +690,8 @@ export function useWorkspace() {
       if ((voice || settings.readAloud) && "speechSynthesis" in window)
         speechSynthesis.speak(new SpeechSynthesisUtterance(response));
     } catch (e) {
-      if (!abort.signal.aborted) toast("I couldn’t finish that. Please try again.");
+      if (!abort.signal.aborted)
+        toast("I couldn’t finish that. Please try again.");
     } finally {
       if (abort.signal.aborted) assets.forEach((f) => forget(f.id));
       if (controller.current === abort) {

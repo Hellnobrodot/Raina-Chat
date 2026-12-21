@@ -23,7 +23,17 @@ import { ChatCircleDotsIcon } from "@phosphor-icons/react/ChatCircleDots";
 import { NoteIcon } from "@phosphor-icons/react/Note";
 import { FolderSimpleIcon } from "@phosphor-icons/react/FolderSimple";
 import { ImagesIcon } from "@phosphor-icons/react/Images";
-import { VideoCameraIcon } from "@phosphor-icons/react/VideoCamera";
+function RainaIcon({ size }: { size: number }) {
+  return (
+    <img
+      alt=""
+      src="/icon.svg"
+      width={size}
+      height={size}
+      className="rounded-lg"
+    />
+  );
+}
 import { TerminalWindowIcon } from "@phosphor-icons/react/TerminalWindow";
 import { PlugsConnectedIcon } from "@phosphor-icons/react/PlugsConnected";
 import { FadersHorizontalIcon } from "@phosphor-icons/react/FadersHorizontal";
@@ -50,7 +60,12 @@ export const shortcuts = [
     path: "projects",
   },
   { name: "Images", icon: ImagesIcon, color: "#0466C8", path: "images" },
-  { name: "Sora", icon: VideoCameraIcon, color: "#7b51cc", path: "sora" },
+  {
+    name: "Raina Motion",
+    icon: RainaIcon,
+    color: "#0466C8",
+    path: "raina-motion",
+  },
   {
     name: "OPK Developer",
     icon: TerminalWindowIcon,

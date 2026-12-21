@@ -15,7 +15,7 @@ import { PromptActions } from "@/components/PromptActions";
 import TopBar from "@/components/TopBar";
 import Chat from "@/components/Chat";
 import { BottomNav, Hub, useNavigation } from "@/components/Navigation";
-import { Library, Explore, Projects, Sora } from "@/components/Pages";
+import { Library, Explore, Projects, RainaMotion } from "@/components/Pages";
 import Modals from "@/components/Modals";
 import { Logo } from "@/components/UI";
 function Screen() {
@@ -252,8 +252,8 @@ function Screen() {
                         <div className="page" key={r.route}>
                           {r.page === "library" || r.page === "images" ? (
                             <Library />
-                          ) : r.page === "sora" ? (
-                            <Sora />
+                          ) : r.page === "raina-motion" ? (
+                            <RainaMotion />
                           ) : r.page === "explore" ? (
                             <Explore />
                           ) : (

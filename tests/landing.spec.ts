@@ -3,6 +3,10 @@ test("test login reacts, opens chat and signs out", async ({ page }) => {
   await page.goto("/chat");
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/");
+  await expect(page.locator('[data-framer-name="Page Loader"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
   await page.getByText("Start for free").first().click();
   await page.locator("[name=username]").fill("opkdeveloper");
   const password = page.locator("[name=password]");
@@ -26,9 +30,63 @@ test("test login reacts, opens chat and signs out", async ({ page }) => {
 test("mobile pricing and login", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
-  await page.getByLabel("Toggle menu").click();
-  await page.getByRole("link", { name: "Pricing", exact: true }).click();
-  await expect(page.getByText("GH₵ 10,000")).toBeVisible();
-  await page.getByText("Get started").click();
+  await expect(page.locator('[data-framer-name="Page Loader"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await page.locator('[data-framer-name="Menu Button"]').click();
+  await page
+    .locator('a[href$="/pricing"]:visible')
+    .filter({ hasText: "Pricing" })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/pricing/);
+  const price = (text: string) =>
+    page.getByText(text, { exact: true }).filter({ visible: true }).first();
+  await expect(price("GH₵10,000")).toBeVisible();
+  await page.locator("a").filter({ hasText: "Yearly" }).first().click();
+  await expect(price("GH₵8,000")).toBeVisible();
+  await page.locator("a").filter({ hasText: "Monthly" }).first().click();
+  await expect(price("GH₵5,000")).toBeVisible();
+  await page
+    .locator("a:visible")
+    .filter({ hasText: "Get started free" })
+    .first()
+    .click();
   await expect(page.locator("[name=username]")).toBeVisible();
+});
+test("Framer loader, tickers and poster rows", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("/");
+  await expect(page.locator('[data-framer-name="Page Loader"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await expect(
+    page.locator('svg[id="2942266250"] path').first(),
+  ).toHaveAttribute("d", /^M144 82/);
+  await expect(page.locator('[data-framer-name="Page Loader"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  for (const selector of [
+    '[data-framer-name="Ticker"]',
+    '[data-framer-name="Testimonials 1"]',
+    '[data-framer-name="Testimonials 2"]',
+  ]) {
+    const item = page.locator(selector).first();
+    await item.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await page.waitForTimeout(900);
+    const sample = () =>
+      item.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return [rect.x, rect.y];
+      });
+    const start = await sample();
+    await expect.poll(sample).not.toEqual(start);
+  }
+  expect(errors).toEqual([]);
 });

@@ -43,7 +43,7 @@ export default function TopBar() {
     {
       library: "Library",
       images: "Images",
-      sora: "Sora",
+      "raina-motion": "Raina Motion",
       projects: "Projects",
       project: "Projects",
       explore: "Explore Rainas",

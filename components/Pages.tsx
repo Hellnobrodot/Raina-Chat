@@ -336,7 +336,7 @@ export function Projects() {
     </>
   );
 }
-export function Sora() {
+export function RainaMotion() {
   const r = useRaina(),
     ref = useRef<HTMLCanvasElement>(null),
     [playing, setPlaying] = useState(true),
@@ -376,7 +376,10 @@ export function Sora() {
   }
   return (
     <div className="stack">
-      <h1>Sora</h1>
+      <h1 className="flex items-center gap-2">
+        <img src="/icon.svg" alt="" width={32} className="rounded-lg" />
+        Raina Motion
+      </h1>
       <p>Make a six-second animated title card.</p>
       <canvas
         className="w-full rounded-2xl"
