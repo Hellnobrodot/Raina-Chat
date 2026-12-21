@@ -1,4 +1,5 @@
 import { General, References, HelpMenu } from "./General";
+import { logout } from "@/app/login/actions";
 import licenses from "@/lib/licenses.json";
 import pkg from "../package.json";
 import { useState, useEffect, useRef, ReactNode } from "react";
@@ -396,7 +397,9 @@ export default function SettingsModal() {
               {row("Plan", () => go("Plan"), "Plus")}
               {row("Log out", () => {
                 close();
-                r.patch({ loggedOut: true });
+                if (process.env.NEXT_PUBLIC_OFFLINE_APP)
+                  r.patch({ loggedOut: true });
+                else void logout();
               })}
             </Group>
           )}
@@ -472,7 +475,9 @@ export default function SettingsModal() {
             <Group note="Signing out hides the workspace on this browser. Local files remain on the device.">
               {row("Log out of this browser", () => {
                 close();
-                r.patch({ loggedOut: true });
+                if (process.env.NEXT_PUBLIC_OFFLINE_APP)
+                  r.patch({ loggedOut: true });
+                else void logout();
               })}
             </Group>
           )}

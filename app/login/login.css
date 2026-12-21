@@ -1,0 +1,185 @@
+.signin {
+  height: 100dvh;
+  overflow: auto;
+  background: #e4e4e5;
+  padding: 4vw;
+  display: grid;
+  color: #19191d;
+}
+.loginCard {
+  margin: auto;
+  background: white;
+  padding: clamp(14px, 3vw, 38px);
+  border-radius: 5vw;
+  display: grid;
+  grid-template-columns: 54% 46%;
+  width: min(100%, 1160px);
+  min-height: min(740px, 87vh);
+}
+.scene {
+  overflow: hidden;
+  border-radius: 3vw;
+  position: relative;
+  min-height: 490px;
+}
+.pet {
+  position: absolute;
+  inset: -6%;
+  background: center/cover url(/landing/flower.webp);
+  display: grid;
+  place-items: center;
+  transition: rotate 0.28s;
+  animation: bob 5s ease-in-out infinite;
+}
+.pet svg {
+  width: 29%;
+  transition: translate 0.2s;
+}
+.pet ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4s infinite;
+}
+.sad .pet {
+  animation: shake 0.45s;
+}
+.happy .pet {
+  animation: jump 0.65s ease-in-out infinite alternate;
+}
+@keyframes blink {
+  45%,
+  51% {
+    scale: 1;
+  }
+  48% {
+    scale: 1 0.08;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-2%);
+  }
+}
+@keyframes shake {
+  25%,
+  75% {
+    transform: translateX(-3%);
+  }
+  50% {
+    transform: translateX(3%);
+  }
+}
+@keyframes jump {
+  to {
+    transform: translateY(-4%) scale(1.05);
+  }
+}
+.signin form {
+  align-self: center;
+  justify-self: center;
+  width: min(80%, 350px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 0;
+}
+.signin a,
+.signin form > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 600;
+}
+.signin a:first-child {
+  font-size: 18px;
+  margin-bottom: 6%;
+}
+.signin img {
+  width: 26px;
+  border-radius: 8px;
+  filter: grayscale(1) contrast(1.75);
+}
+.signin h1 {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+.signin p {
+  margin: -16px 0 9%;
+  color: #67676a;
+}
+.signin label {
+  text-align: left;
+  color: #606065;
+  font-size: 13px;
+  position: relative;
+}
+.signin input:not([type="checkbox"]) {
+  display: block;
+  color: #18181c;
+  width: 100%;
+  border-bottom: 1px solid #aaa;
+  padding: 8px 36px 9px 0;
+  font-size: 16px;
+  outline: none;
+}
+.signin input:focus {
+  border-color: #0066ff;
+}
+.signin label button {
+  position: absolute;
+  bottom: 5px;
+  right: 0;
+  padding: 7px;
+}
+.signin input[type="checkbox"] {
+  margin-right: 8px;
+  vertical-align: middle;
+  accent-color: black;
+}
+.signin [role="alert"] {
+  color: #b42331;
+  margin: -8px 0;
+  font-size: 13px;
+}
+.signin form > button {
+  border-radius: 40px;
+  background: #1c1c20;
+  color: white;
+  height: 54px;
+}
+.signin a:last-child {
+  font-size: 13px;
+  color: #626266;
+}
+@media (max-width: 740px) {
+  .loginCard {
+    display: block;
+    border-radius: 30px;
+  }
+  .scene {
+    min-height: 0;
+    height: 27dvh;
+    border-radius: 20px;
+  }
+  .pet svg {
+    max-width: 100px;
+  }
+  .signin form {
+    gap: 15px;
+    width: 90%;
+  }
+  .signin a:first-child,
+  .signin p {
+    margin-bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin * {
+    animation: none !important;
+    transition: none !important;
+    rotate: none !important;
+  }
+}

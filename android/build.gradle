@@ -16,5 +16,5 @@ dependencies {
     implementation 'androidx.activity:activity:1.9.3'
 }
 tasks.named('preBuild') {
-    doFirst { if (!file('../out/index.html').exists()) throw new GradleException("Run npm run build first") }
+    doFirst { if (!file('../out/index.html').exists()) throw new GradleException("Run npm run build:offline first") }
 }

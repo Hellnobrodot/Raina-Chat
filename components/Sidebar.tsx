@@ -1,4 +1,5 @@
 import { InstallButton } from "./Install";
+import { logout } from "@/app/login/actions";
 import { useRaina } from "@/lib/store";
 import { Logo, Icon, Popup, Rename } from "./UI";
 import {
@@ -503,7 +504,9 @@ export default function Sidebar({
           <button
             onClick={() => {
               r.go();
-              r.patch({ loggedOut: true });
+              if (process.env.NEXT_PUBLIC_OFFLINE_APP)
+                r.patch({ loggedOut: true });
+              else void logout();
             }}
           >
             <LogOut />

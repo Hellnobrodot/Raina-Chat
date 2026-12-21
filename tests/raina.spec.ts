@@ -1,8 +1,9 @@
+import {openChat} from "./session";
 import { test, expect, Page } from "@playwright/test";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await openChat(page);
   await expect(
     page.getByRole("heading", { name: "Welcome, Alex!" }),
   ).toBeVisible();

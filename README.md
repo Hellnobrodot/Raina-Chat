@@ -1,8 +1,16 @@
 # Raina
 
-Raina is a single-user chat workspace built with the Next.js App Router, TypeScript, React and Tailwind CSS. Its static export can be served at the root of an HTTPS origin. Inter is bundled locally from the Google Fonts distribution through Fontsource. The logo and wave artwork are original. Phosphor and Lucide supply interface icons, Figma Squircle generates smooth card edges, and Motion handles slide, spring, gesture and blur effects.
+Raina is a single-user chat workspace built with the Next.js App Router, TypeScript, React and Tailwind CSS. The web app runs on a Next.js server with a public landing page, test sign-in and session-protected chat. Inter is bundled locally from the Google Fonts distribution through Fontsource. The logo and wave artwork are original. Phosphor and Lucide supply interface icons, Figma Squircle generates smooth card edges, and Motion handles slide, spring, gesture and blur effects.
 
 ## Run locally
+
+Set up the test account before starting the web server. Use an ignored `.env.local` file locally and server environment variables on Vercel.
+
+- Set `RAINA_TEST_PASSWORD` for the single `opkdeveloper` account.
+- Set `RAINA_SESSION_SECRET` to a random value generated with `openssl rand -hex 32`. Rotate this value to invalidate all sessions.
+- Optionally set `NEXT_PUBLIC_RAINA_CONTACT_EMAIL` before building for a public contact address. The fallback opens a public GitHub issue draft.
+
+The login page reports missing configuration if either secret is absent. Sessions last eight hours or seven days with Remember me. The failed-attempt limit is per server process. Use this preview only with test data. Enterprise pricing, token pools, monitoring and team features are proposals.
 
 Use Node.js 22 or 24 and npm. The build was verified with Node 24.
 
@@ -11,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Next.js. For a production build and local static server, run the following commands.
+Open the local address printed by Next.js. For a production build and local server, run the following commands.
 
 ```sh
 npm run typecheck
@@ -19,7 +27,7 @@ npm run build
 npm start
 ```
 
-Deploy the contents of `out/` to a static host. The source archive also contains the compiled export. Serve it over HTTP on localhost or HTTPS in production. Opening the HTML from disk will break asset URLs and browser APIs. Hash navigation supports reload and browser history.
+Deploy the web app to a Next.js host over HTTPS. The landing page at `/` links to `/chat`, which redirects visitors without a valid session to `/login`. The offline Android export does not include the web login.
 
 ## How the app works
 
@@ -29,7 +37,7 @@ Deploy the contents of `out/` to a static host. The source archive also contains
 - Image mode generates deterministic blue wave covers, or applies a filter to a supplied image. Sora records a six-second animated title card using Canvas and MediaRecorder. Neither service calls a generative media model. Voice uses the browser's speech recognition and speech synthesis. Browser support varies and dictation may use the browser vendor's servers.
 - Select OPK Developer from the model picker, or open More and tap OPK Developer. On a phone, choose a model and tap Done. OPK keeps the same conversation and draft, with inline code blocks and copy actions. It is a coding chat profile. It has no shell or repository access. The local responses are simulated, like the other text profiles.
 - Swipe horizontally through Home, Dot and More. Swipe from the left edge to open chat history, then drag it left to dismiss. Drag sheets down to close. Hold a tile in More to pin it or unpin it. Select Settings and Usage and limits to see local estimates.
-- The connector list manages local file import sources and timestamps. Choose an exported document from your device to bring it into the library. No provider OAuth or background sync occurs. The Share action copies plain text or invokes the operating system share sheet. Reports remain local. The profile and plan are local settings. Signing out hides the workspace until the profile is reopened. This is not an authentication boundary. Paid upgrades require a billing backend.
+- The connector list manages local file import sources and timestamps. Choose an exported document from your device to bring it into the library. No provider OAuth or background sync occurs. The Share action copies plain text or invokes the operating system share sheet. Reports remain local. The profile and plan are local settings. Web sign-out clears the session cookie. The local profile and chat records remain in browser storage, so use a separate browser profile on shared devices. Paid upgrades require a billing backend.
 - Chat history, projects, tool settings, local profile and preferences are stored per browser origin in localStorage. Blobs are stored in IndexedDB with a 25 MB per-file limit. Clearing site storage removes these data. Export Data downloads a ZIP including the data JSON, any legacy OPK snapshots and attachments. Temporary messages and attachments stay in memory until you leave the chat. Tool preferences are global. Use one active editing tab to avoid conflicting writes.
 
 ## Optional assistant service
@@ -63,7 +71,7 @@ Before opening a shared commercial service, replace the default local profile wi
 
 ## Android gestures
 
-Run npm ci and npm run build at the repository root. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.9, or run gradle -p android assembleDebug. Rebuild the web export before each Android build. The app packages out/ and has separate device storage. Android GestureDetector provides scroll and fling events. Swipe right just inside the left edge to reveal chats and swipe left to dismiss. The system edge remains available for Back. Browsers use Motion pan events. The Android wrapper needs additional platform integrations for direct camera capture, downloads and voice. No signing keys are included.
+Run npm ci and npm run build:offline at the repository root. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.9, or run gradle -p android assembleDebug. Rebuild the web export before each Android build. The app packages out/ and has separate device storage. Android GestureDetector provides scroll and fling events. Swipe right just inside the left edge to reveal chats and swipe left to dismiss. The system edge remains available for Back. Browsers use Motion pan events. The Android wrapper needs additional platform integrations for direct camera capture, downloads and voice. No signing keys are included.
 
 Settings includes local privacy preferences. No training service, identity server, passkey registration, remote pairing or multi-account service is configured.
 

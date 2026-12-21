@@ -1,9 +1,10 @@
+import {openChat} from "./session";
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 });
 test("mobile text, sender colour, composer and navigation", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openChat(page);
   const message = page.getByLabel("Message", { exact: true });
   const box = page.locator("div:has(> .entry)");
   await expect(message).toBeVisible();
@@ -33,7 +34,7 @@ test("mobile text, sender colour, composer and navigation", async ({
 test("new release waits for an idle screen and refreshes once", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openChat(page);
   const message = page.getByLabel("Message", { exact: true });
   await message.fill("Keep this draft");
   let checks = 0;
@@ -69,7 +70,7 @@ test("new release waits for an idle screen and refreshes once", async ({
 test("Back unwinds nested settings, AETHER worlds, tabs and temporary chat", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openChat(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const back = async () => {
@@ -116,7 +117,7 @@ test("AETHER switches, gate records and nested Back", async ({ page }) => {
       json: { status: "Connected", ok: true, gate: open },
     });
   });
-  await page.goto("/");
+  await openChat(page);
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await tap("AETHER");
@@ -143,7 +144,7 @@ test("AETHER switches, gate records and nested Back", async ({ page }) => {
 test("Vehicle rotation stays in Car and journal saves a dated reflection", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openChat(page);
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await tap("AETHER");
@@ -189,7 +190,7 @@ test("FXI displays the connected balance separately from paper and charts closed
       },
     }),
   );
-  await page.goto("/");
+  await openChat(page);
   await page.getByRole("button", { name: "AETHER", exact: true }).click();
   await page.getByText("FXI", { exact: true }).click();
   await expect(page.locator(".balance strong")).toHaveText("$1260.75");
@@ -199,7 +200,7 @@ test("FXI displays the connected balance separately from paper and charts closed
 test("FXI opens setup outside chat and releases the model picker", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openChat(page);
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await page.getByLabel("Message", { exact: true }).click();
@@ -227,7 +228,7 @@ test("Monitor observes mocked quotes and ends without ordering", async ({
       json: { status: "Connected", quote: 1.023, balance: 500 },
     });
   });
-  await page.goto("/");
+  await openChat(page);
   await page.getByRole("button", { name: "AETHER", exact: true }).click();
   await page.getByText("FXI", { exact: true }).click();
   await page.getByRole("button", { name: /Market watch/ }).click();
@@ -261,7 +262,7 @@ test("Live FXI permissions and stops require confirmation", async ({
       },
     });
   });
-  await page.goto("/");
+  await openChat(page);
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await tap("AETHER");
@@ -300,7 +301,7 @@ test("Light confirmation cancels without commands and covers both directions", a
     }
     return route.fulfill({ json: { status: "Connected", ok: true, lights } });
   });
-  await page.goto("/");
+  await openChat(page);
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await tap("AETHER");
@@ -323,7 +324,7 @@ test("Light confirmation cancels without commands and covers both directions", a
   expect(commands).toEqual(["Lights on", "Lights off"]);
 });
 test("Raina rotates while a reply is pending", async ({ page }) => {
-  await page.goto("/");
+  await openChat(page);
   await page.waitForFunction(
     () => document.documentElement.style.getPropertyValue("--chat-size") !== "",
   );

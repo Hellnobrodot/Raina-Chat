@@ -1,332 +1,401 @@
 "use client";
-import { useRelease } from "@/lib/useRelease";
-import Aether from "@/components/Aether";
-import { useRef, useEffect, useLayoutEffect, useState } from "react";
+import { useState } from "react";
+import { motion, MotionConfig } from "motion/react";
 import {
-  animate,
-  motion,
-  MotionConfig,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
-import { Context, useWorkspace, useRaina } from "@/lib/store";
-import Sidebar from "@/components/Sidebar";
-import { PromptActions } from "@/components/PromptActions";
-import TopBar from "@/components/TopBar";
-import Chat from "@/components/Chat";
-import { BottomNav, Hub, useNavigation } from "@/components/Navigation";
-import { Library, Explore, Projects, Sora } from "@/components/Pages";
-import Modals from "@/components/Modals";
-import { Logo } from "@/components/UI";
-function Screen() {
-  useRelease();
-  const r = useRaina(),
-    { navigate, index } = useNavigation(),
-    suppress = useRef(0),
-    gesture = useRef(""),
-    progress = useMotionValue(0),
-    rail = useRef<HTMLDivElement>(null);
-  const pan = useMotionValue(0),
-    reduced = useReducedMotion();
-  const [preview, previewTab] = useState(-1);
-  const previous = useRef(index);
-  function snap() {
-    pan.stop();
-    animate(pan, -index * (rail.current?.clientWidth || innerWidth), {
-      type: "spring",
-      stiffness: 480,
-      damping: 42,
-      onComplete: () => previewTab(-1),
-    });
-  }
-  useLayoutEffect(() => {
-    const old = previous.current;
-    previous.current = index;
-    if (old === index) return;
-    if (reduced || innerWidth >= 768 || Math.abs(old - index) > 1) {
-      pan.stop();
-      pan.set(-index * (rail.current?.clientWidth || innerWidth));
-      previewTab(-1);
-      return;
-    }
-    previewTab(old);
-    snap();
-  }, [index]);
-  useLayoutEffect(() => {
-    const element = rail.current!;
-    let width = element.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (width === element.clientWidth) return;
-      width = element.clientWidth;
-      pan.jump(-previous.current * width);
-      previewTab(-1);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [pan]);
-  function settle(open: boolean) {
-    return animate(
-      progress,
-      open ? 1 : 0,
-      reduced
-        ? { duration: 0 }
-        : { type: "spring", stiffness: 380, damping: 36 },
-    );
-  }
-  useEffect(() => {
-    const animation = settle(r.drawer);
-    return () => animation.stop();
-  }, [r.drawer, reduced, progress]);
-  function swipe(
-    x: number,
-    dx: number,
-    dy: number,
-    v: number,
-    end: boolean,
-    cancel = false,
-  ) {
-    if (
-      (r.dot &&
-        !r.drawer &&
-        !r.hub &&
-        !!document.querySelector("[data-world-detail]")) ||
-      r.modal ||
-      r.pop ||
-      innerWidth >= 1024
-    )
-      cancel = true;
-    if (!gesture.current && !cancel) {
-      if (Math.abs(dy) > Math.abs(dx)) gesture.current = "ignore";
-      else if (Math.abs(dx) > 3)
-        gesture.current =
-          dx > 0 && x < 48 && !r.drawer && (index !== 0 || r.route !== "new")
-            ? "back"
-            : r.drawer || (dx > 0 && index === 0 && r.route === "new")
-              ? "drawer"
-              : "tabs";
-    }
-    const mode = gesture.current;
-    if (!end) {
-      if (cancel) return;
-      if (mode === "drawer") {
-        progress.stop();
-        progress.set(
-          Math.min(
-            1,
-            Math.max(
-              0,
-              Number(r.drawer) + dx / (innerWidth < 768 ? innerWidth : 350),
-            ),
-          ),
-        );
-      } else if (mode === "tabs" && innerWidth < 768 && !reduced) {
-        const target = index - Math.sign(dx);
-        if (target >= 0 && target <= 2) {
-          pan.stop();
-          previewTab(target);
-          pan.set(
-            -index * innerWidth +
-              Math.sign(dx) * Math.min(innerWidth, Math.abs(dx)),
-          );
-        } else pan.set(-index * (rail.current?.clientWidth || innerWidth));
-      }
-      return;
-    }
-    gesture.current = "";
+  ArrowUpRight,
+  ChevronRight,
+  Menu,
+  X,
+  Check,
+  ShieldCheck,
+  Braces,
+  ScanLine,
+  Server,
+  PenTool,
+  MessageSquare,
+  Layers,
+  Plus,
+  LockKeyhole,
+} from "lucide-react";
+import "./home.css";
 
-    if (mode === "back") {
-      if (!cancel && dx > 72) r.backScreen();
-      return;
-    }
-    if (mode === "drawer" || mode === "tabs") {
-      suppress.current = performance.now() + 350;
-    }
-    const projected =
-      Math.abs(dx) > 100
-        ? dx
-        : dx + Math.max(-100, Math.min(100, (v || 0) * 0.14));
-    if (mode === "drawer") {
-      const open = cancel
-        ? r.drawer
-        : r.drawer
-          ? projected > -72
-          : projected > 72;
-      if (open === r.drawer) settle(open);
-      else r.setDrawer(open);
-    } else if (
-      !cancel &&
-      mode === "tabs" &&
-      Math.abs(projected) > 80 &&
-      innerWidth < 768
-    ) {
-      const direction = projected < 0 ? 1 : -1;
-      if (projected > 0 && index === 0) r.backScreen();
-      else if (index + direction >= 0 && index + direction <= 2)
-        navigate(Math.max(0, Math.min(2, index + direction)));
-      else snap();
-    } else if (mode === "tabs") snap();
-  }
-  useEffect(() => {
-    const native = (event: Event) => {
-      const { x, dx, dy, v, end, cancel } = (event as CustomEvent).detail;
-      swipe(x, dx, dy, v, end, cancel);
-    };
-    window.addEventListener("raina-pan", native);
-    return () => window.removeEventListener("raina-pan", native);
-  });
+const folders = [
+  ["Ethical hacking", "Assess systems with permission", ShieldCheck, "#0068ff"],
+  [
+    "Security research",
+    "Study how systems can be compromised",
+    ScanLine,
+    "#7154ff",
+  ],
+  [
+    "Code analysis",
+    "Identify and understand vulnerabilities",
+    Braces,
+    "#ff721b",
+  ],
+  [
+    "Security testing",
+    "Evaluate controls in authorized environments",
+    Server,
+    "#05b96c",
+  ],
+] as const;
+const products = [
+  [
+    Braces,
+    "Programming",
+    "Write, explain, and improve code for your next project.",
+  ],
+  [
+    PenTool,
+    "Design and editing",
+    "Sketch a new layout, refine an image or rewrite a draft for your audience.",
+  ],
+  [Layers, "Build apps", "Turn a small idea into working software."],
+  [
+    LockKeyhole,
+    "Secure systems",
+    "Explore architecture and defensive practices.",
+  ],
+  [ScanLine, "Websites", "Plan, build, and refine your next website."],
+  [
+    MessageSquare,
+    "Raina AI",
+    "Ask questions, explore ideas, and learn by building.",
+  ],
+] as const;
+const plans = [
+  [
+    "Free",
+    "0",
+    "Test workspace",
+    [
+      "Single test account",
+      "Chat and project library",
+      "Local response previews",
+    ],
+  ],
+  [
+    "Enterprise",
+    "5,000",
+    "50 million tokens / month",
+    [
+      "Up to 25 team members",
+      "Shared token pool",
+      "Security review reports",
+      "Monthly onboarding clinic",
+    ],
+  ],
+  [
+    "Institution",
+    "10,000",
+    "120 million tokens / month",
+    [
+      "Up to 75 team members",
+      "24/7 monitoring and alerts",
+      "Audit exports and access controls",
+      "Dedicated support contact",
+    ],
+  ],
+] as const;
+const faq = [
+  [
+    "What can I try today?",
+    "Sign in with your test account to explore the chat, projects and library. Local replies are simulated. Model responses require a connected service.",
+  ],
+  [
+    "How are tokens counted?",
+    "Tokens are pieces of text. The proposed monthly pool covers both prompts and replies across your team and resets each month.",
+  ],
+  [
+    "Can I connect a bank’s systems?",
+    "This preview uses test data only. Monitoring, team controls and institutional integrations are planned features. Keep customer records and credentials out of the demo.",
+  ],
+  [
+    "What does more open AI mean?",
+    "Raina gives you room to explore sensitive technical questions while keeping clear boundaries around safety and responsible use. Only test systems you own or have permission to assess.",
+  ],
+];
+const contact = process.env.NEXT_PUBLIC_RAINA_CONTACT_EMAIL;
+function Brand() {
   return (
-    <motion.div
-      className="fixed inset-x-0 flex overflow-hidden"
-      style={{ height: "var(--vh,100dvh)", top: "var(--offset,0px)" }}
-      onClickCapture={(e) => {
-        if (e.detail && performance.now() < suppress.current) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
-      }}
-      onPointerDownCapture={(e) => {
-        suppress.current = 0;
-        gesture.current = (e.target as Element).closest(
-          "pre,[data-swipe],textarea,input,select,table,.tabs,.popup,dialog,[contenteditable=true]",
-        )
-          ? "ignore"
-          : "";
-      }}
-      onPan={(e, i) => {
-        if (!navigator.userAgent.includes("RainaNative/"))
-          swipe(
-            i.point.x - i.offset.x,
-            i.offset.x,
-            i.offset.y,
-            i.velocity.x,
-            false,
-          );
-      }}
-      onPanEnd={(e, i) => {
-        if (!navigator.userAgent.includes("RainaNative/"))
-          swipe(
-            i.point.x - i.offset.x,
-            i.offset.x,
-            i.offset.y,
-            i.velocity.x,
-            true,
-            e.type === "pointercancel",
-          );
-      }}
-    >
-      <Sidebar progress={progress} />
-      <main
-        inert={r.drawer}
-        className="max-lg:touch-pan-y flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden"
-      >
-        <motion.div
-          ref={rail}
-          style={{ x: pan }}
-          className="relative min-h-0 flex-1"
-        >
-          {[0, 1, 2].map((tab) =>
-            tab !== index && tab !== preview ? null : (
-              <div
-                key={tab}
-                data-aether-home={
-                  tab === 1 && r.worldIndex < 0 ? "yes" : undefined
-                }
-                inert={tab !== index}
-                aria-hidden={tab !== index}
-                className="absolute inset-0 flex flex-col min-w-0 overflow-hidden bg-[var(--paper)]"
-                style={{
-                  transform: "translateX(" + tab * 100 + "%)",
-                }}
-              >
-                {tab === 2 ? (
-                  <Hub />
-                ) : (
-                  <>
-                    {(tab !== 1 || r.worldIndex < 0) && <TopBar />}
-                    {tab === 1 ? (
-                      <Aether />
-                    ) : r.isHome ? (
-                      <Chat />
-                    ) : (
-                      <div className="touch-pan-y overflow-y-auto flex-1 min-h-0">
-                        <div className="page" key={r.route}>
-                          {r.page === "library" || r.page === "images" ? (
-                            <Library />
-                          ) : r.page === "sora" ? (
-                            <Sora />
-                          ) : r.page === "explore" ? (
-                            <Explore />
-                          ) : (
-                            <Projects />
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            ),
-          )}
-        </motion.div>
-        <BottomNav />
-      </main>
-      {r.modal &&
-        (["Prompt actions", "Select text"].includes(r.modal.name) ? (
-          <PromptActions />
-        ) : (
-          <Modals key={r.modal.name} />
-        ))}
-      {r.notice && (
-        <div
-          role="status"
-          className="pointer-events-none fixed z-[70] bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-[var(--ink)] text-[var(--paper)] px-5 py-3 text-center w-max max-w-[90vw]"
-        >
-          {r.notice}
-        </div>
-      )}
-    </motion.div>
+    <a href="#home" aria-label="Raina home">
+      <img className="brandIcon" src="/icon.svg" alt="" />
+    </a>
   );
 }
-export default function App() {
-  const r = useWorkspace();
-  useEffect(() => {
-    const vv = window.visualViewport;
-    function resize() {
-      if (vv && vv.scale === 1) {
-        document.documentElement.style.setProperty("--vh", vv.height + "px");
-        document.documentElement.style.setProperty(
-          "--offset",
-          vv.offsetTop + "px",
-        );
-      }
-    }
-    resize();
-    vv?.addEventListener("resize", resize);
-    vv?.addEventListener("scroll", resize);
-    return () => {
-      vv?.removeEventListener("resize", resize);
-      vv?.removeEventListener("scroll", resize);
-    };
-  }, []);
-  if (r.data.loggedOut)
-    return (
-      <div className="empty h-dvh">
-        <Logo />
-        <h1>Raina</h1>
-        <p>Your local workspace is signed out.</p>
-        <button
-          className="primary"
-          onClick={() => r.patch({ loggedOut: false })}
-        >
-          Continue with local profile
-        </button>
-      </div>
-    );
+function Intro({
+  label,
+  title,
+  body,
+}: {
+  label: string;
+  title: string;
+  body: string;
+}) {
+  return (
+    <motion.header
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.65 }}
+    >
+      <small>{label}</small>
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </motion.header>
+  );
+}
+function Orbit() {
+  return (
+    <div className="orbit" aria-hidden>
+      {["OhDe", "FuiF", "8cgS", "T1nW", "HnNv", "fiEk", "eFft"].map(
+        (name, i) => (
+          <motion.div
+            key={name}
+            drag
+            dragSnapToOrigin
+            dragElastic={0.25}
+            whileTap={{ cursor: "grabbing", scale: 1.1 }}
+            initial={{ y: -600 }}
+            animate={{ y: 0 }}
+            transition={{
+              type: "spring",
+              damping: 14,
+              stiffness: 105,
+              delay: i * 0.07,
+            }}
+          >
+            <span style={{ animationDelay: -i * 0.7 + "s" }}>
+              <img src={"/landing/" + name + ".svg"} draggable={false} alt="" />
+            </span>
+          </motion.div>
+        ),
+      )}
+    </div>
+  );
+}
+export default function Home() {
+  const [menu, toggle] = useState(false);
   return (
     <MotionConfig reducedMotion="user">
-      <Context.Provider value={r}>
-        <Screen />
-      </Context.Provider>
+      <main className="rHome">
+        <nav
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) toggle(false);
+          }}
+        >
+          <Brand />
+          <div className={menu ? "open" : ""}>
+            {["Product", "Solutions", "About", "Pricing", "FAQ", "Contact"].map(
+              (t) => (
+                <a key={t} href={"#" + t.toLowerCase()}>
+                  {t}
+                </a>
+              ),
+            )}
+          </div>
+          <a className="rButton" href="/chat">
+            Get started <ChevronRight size={17} />
+          </a>
+          <button
+            aria-label="Toggle menu"
+            aria-expanded={menu}
+            onClick={() => toggle(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </nav>
+        <div id="home" className="rHero">
+          <Orbit />
+          <a className="news" href="#about">
+            <b>
+              New <i>✸</i>
+            </b>
+            <span>A more open AI is live</span>
+          </a>
+          <h1>
+            {["AI", "Without", "The", "Usual", "Filters"].map((word, i) => (
+              <span key={word}>
+                {i === 2 ? <br /> : i > 0 ? " " : null}
+                <strong style={{ animationDelay: i * 0.08 + "s" }}>
+                  {word}
+                </strong>
+              </span>
+            ))}
+          </h1>
+          <p>
+            Raina gives you more room to ask, explore, and create while keeping
+            clear boundaries around safety and responsible use.
+          </p>
+          <div className="rActions">
+            <a className="rButton" href="/chat">
+              Start for free
+            </a>
+            <a className="rButton pale" href="#contact">
+              Contact <ChevronRight size={18} />
+            </a>
+          </div>
+        </div>
+        <div className="folders">
+          {folders.map(([title, desc, Icon, color], i) => (
+            <a key={title} href="#solutions" style={{ color }}>
+              {[0, 1, 2].map((j) => (
+                <i
+                  key={j}
+                  style={{
+                    backgroundPosition:
+                      (i % 2 ? "100%" : "0") + " " + (i > 1 ? "100%" : "0"),
+                  }}
+                />
+              ))}
+              <div>
+                <span>
+                  <b />
+                  <Icon />
+                </span>
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+        <section id="about">
+          <Intro
+            label="01   Workspace"
+            title="Every Question, More Room to Explore"
+            body="Explore ideas, research questions, create, and build with more open AI, all in one workspace."
+          />
+          <div className="sample">
+            <div>Help me review the security of my own application.</div>
+            <article>
+              <img className="brandIcon" src="/icon.svg" alt="Raina" />
+              Three areas to review
+            </article>
+            {[
+              "Validate incoming data",
+              "Check access permissions",
+              "Test recovery procedures",
+            ].map((t, i) => (
+              <motion.article
+                key={t}
+                initial={{ y: 12, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ delay: i * 0.18 }}
+              >
+                <Check size={18} />
+                {t}
+              </motion.article>
+            ))}
+          </div>
+        </section>
+        <section id="product">
+          <Intro
+            label="02   Products"
+            title="One AI workspace. More ways to build."
+            body="Learn cybersecurity, write better code, and turn ideas into apps, websites, and systems with Raina AI."
+          />
+          <div className="rGrid">
+            {products.map(([Icon, title, desc]) => (
+              <article key={title}>
+                <Icon />
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="solutions">
+          <div className="rSplit">
+            <div
+              className="servers"
+              role="img"
+              aria-label="Data centre server racks"
+            />
+            <div>
+              <Intro
+                label="03   Financial institutions"
+                title="Understand attacks. Build better defenses."
+                body="For banks and financial institutions, Raina’s enterprise roadmap brings authorized assessments, code review and 24/7 monitoring into one workspace."
+              />
+              <p>
+                Trace a finding to the affected service, assign a fix and record
+                the follow-up review for your audit team.
+              </p>
+              <a className="rButton" href="#pricing">
+                Compare plans <ChevronRight size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section id="pricing">
+          <Intro
+            label="04   Pricing"
+            title="From one idea to an institution."
+            body="Start free today. Enterprise plans are proposed monthly packages in Ghana cedis. Billing is disabled during testing."
+          />
+          <div className="rGrid plans">
+            {plans.map(([name, price, tokens, features], i) => (
+              <article key={name}>
+                <h3>{name}</h3>
+                <h4>GH₵ {price}</h4>
+                <p>per month</p>
+                <b>{tokens}</b>
+                {features.map((f) => (
+                  <div key={f}>
+                    <Check size={17} />
+                    {f}
+                  </div>
+                ))}
+                <a className="rButton" href={i ? "#contact" : "/chat"}>
+                  {i ? "Discuss " + name : "Start for free"}
+                  <ArrowUpRight size={17} />
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="faq">
+          <Intro
+            label="05   FAQ"
+            title="Questions, answered."
+            body="How Raina AI works, what each plan includes, and how to use it responsibly."
+          />
+          {faq.map(([q, a]) => (
+            <details key={q}>
+              <summary>
+                {q}
+                <Plus size={20} />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </section>
+        <section id="contact">
+          <Intro
+            label="06   Contact"
+            title="Talk to a real person."
+            body="Tell us what you want to learn or build. For larger organizations, contact us to discuss your Raina AI needs."
+          />
+          <a
+            className="rButton"
+            href={
+              contact
+                ? "mailto:" + contact
+                : "https://github.com/Hellnobrodot/Raina-Chat/issues/new?title=Enterprise%20plan%20enquiry"
+            }
+          >
+            {contact ? "Contact the team" : "Ask on GitHub"}{" "}
+            <ArrowUpRight size={18} />
+          </a>
+          {!contact && (
+            <p>GitHub issues are public. Leave out private details.</p>
+          )}
+        </section>
+        <footer>
+          <Brand />© 2026 Raina AI <a href="#home">Back to top ↑</a>
+        </footer>
+      </main>
     </MotionConfig>
   );
 }

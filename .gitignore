@@ -10,3 +10,5 @@ playwright-report/
 android/.gradle/
 android/build/
 android/local.properties
+public/release.json
+.offline-*/

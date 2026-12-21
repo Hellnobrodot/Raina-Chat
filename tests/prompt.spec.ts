@@ -1,3 +1,4 @@
+import {openChat} from "./session";
 import { test, expect } from "@playwright/test";
 test.use({
   viewport: { width: 360, height: 760 },
@@ -6,7 +7,7 @@ test.use({
   isMobile: true,
 });
 test("Home stays selected after launch from AETHER", async ({ page }) => {
-  await page.goto("/");
+  await openChat(page);
   await page.getByRole("button", { name: "AETHER", exact: true }).tap();
   await expect(page.locator(".buddy")).toBeVisible();
   await page.evaluate(() => {
@@ -40,7 +41,7 @@ test("long press, select text, copy and share just this prompt", async ({
       },
     });
   });
-  await page.goto("/");
+  await openChat(page);
   await page.waitForFunction(
     () => document.documentElement.style.getPropertyValue("--chat-size") !== "",
   );
