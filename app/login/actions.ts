@@ -13,6 +13,9 @@ async function validPassword(input: string) {
   if (!input || input.length > 256) return false;
   if (process.env.RAINA_TEST_PASSWORD)
     return matches(input, process.env.RAINA_TEST_PASSWORD);
+  // Only the built-in numeric owner code tolerates spaces added on paste.
+  input = input.trim();
+  if (!/^\d{8}$/.test(input)) return false;
   const derived = await new Promise<Buffer>((resolve, reject) => {
     scrypt(
       input,
@@ -46,7 +49,7 @@ export async function login(data: FormData) {
   if (failures.length >= 10) return "Too many attempts. Try again in a minute.";
   failures.push(now);
   if (
-    data.get("username") !== "opkdeveloper" ||
+    String(data.get("username") || "").trim().toLowerCase() !== "opkdeveloper" ||
     !(await validPassword(String(data.get("password") || "")))
   ) {
     return "Incorrect username or password.";

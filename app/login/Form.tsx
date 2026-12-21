@@ -98,6 +98,8 @@ export default function Form() {
               name="username"
               autoComplete="username"
               autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               readOnly={busy}
             />
           </label>
@@ -108,6 +110,9 @@ export default function Form() {
               name="password"
               type={visible ? "text" : "password"}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               readOnly={busy}
             />
             <button

@@ -8,7 +8,7 @@ test("test login reacts, opens chat and signs out", async ({ page }) => {
     "0",
   );
   await page.getByText("Start for free").first().click();
-  await page.locator("[name=username]").fill("opkdeveloper");
+  await page.locator("[name=username]").fill(" Opkdeveloper ");
   const password = page.locator("[name=password]");
   await password.fill("wrong");
   const button = page.getByRole("button", { name: "Log in", exact: true });
