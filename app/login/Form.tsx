@@ -90,7 +90,7 @@ export default function Form() {
             Raina AI
           </a>
           <h1>Welcome back!</h1>
-          <p>Log in to your free test workspace</p>
+          <p>Log in to your Raina workspace</p>
           <label>
             Username
             <input

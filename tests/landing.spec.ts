@@ -90,3 +90,58 @@ test("Framer loader, tickers and poster rows", async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test("Raina branding and screenshot viewer", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("nav .framer-7xceey").first()).toHaveCSS(
+    "background-color",
+    "rgb(4, 102, 200)",
+  );
+  await expect(page.locator(".framer-qtgofi")).toHaveCSS(
+    "background-color",
+    "rgb(4, 102, 200)",
+  );
+  await expect(page.locator('[data-framer-name="Page Loader"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await page.goto("/products/ai");
+  const frame = page.locator('[data-screen="research"][role=button]').first();
+  await frame.click();
+  const dialog = page.locator("dialog.workspace-gallery");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("select").selectOption("code");
+  await expect(dialog.locator("img").first()).toHaveAttribute(
+    "src",
+    "/workspace/desktop/code.webp",
+  );
+  await expect(dialog.locator("img").last()).toHaveAttribute(
+    "src",
+    "/workspace/mobile/code.webp",
+  );
+  await expect
+    .poll(() =>
+      dialog
+        .locator("img")
+        .evaluateAll((images) =>
+          images.every((img) => (img as HTMLImageElement).naturalWidth > 0),
+        ),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
+test("phone pages use Raina content and omit template addresses", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".framer-91fspp")).toContainText(
+    "Choose a workspace",
+  );
+  await page.goto("/contact");
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator(".framer-1vge3o9")).toBeHidden();
+  await expect(page.locator("footer")).toContainText("Twitter");
+  await expect(page.locator('footer a[href*="viyako" i]')).toHaveCount(0);
+});

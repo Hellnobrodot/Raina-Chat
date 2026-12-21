@@ -12,3 +12,4 @@ android/build/
 android/local.properties
 public/release.json
 .offline-*/
+app/login/session-key.js

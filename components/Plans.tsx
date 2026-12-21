@@ -6,23 +6,28 @@ const plans = [
     "Free",
     0,
     [4, 5, 2, 3],
-    ["Local chat", "File library", "Saved projects", "Voice input"],
-  ],
-  [
-    "Pro",
-    20,
-    [0, 1, 2, 3],
-    ["Advanced models", "Image studio", "Deep research", "Bot integrations"],
+    ["Personal chat", "File library", "Saved projects", "Voice input"],
   ],
   [
     "Enterprise",
-    99,
+    5000,
+    [0, 1, 2, 3],
+    [
+      "50M monthly tokens",
+      "Up to 25 seats",
+      "Shared workspace",
+      "Code and design",
+    ],
+  ],
+  [
+    "Institution",
+    10000,
     [3, 2, 5, 0],
     [
-      "Team workspace",
-      "Access controls",
-      "Shared cloud",
-      "Custom integrations",
+      "120M monthly tokens",
+      "Up to 75 seats",
+      "Audit reports",
+      "24/7 monitoring",
     ],
   ],
 ] as const;
@@ -92,10 +97,10 @@ export default function Plans() {
               />
               <div>
                 <h2 className="text-lg md:text-2xl font-medium tracking-tight">
-                  {index === 1 ? "Upgrade to Pro" : "Raina " + name}
+                  {"Raina " + name}
                 </h2>
                 <div className="text-xl font-semibold leading-tight">
-                  ${price}
+                  GH₵{price.toLocaleString("en-US")}
                   <span className="font-normal text-[#63636a]">/month</span>
                 </div>
               </div>
@@ -131,7 +136,9 @@ export default function Plans() {
           </section>
         ))}{" "}
       </div>
-      <small>Proposed plans and USD prices. Billing is unavailable.</small>
+      <small>
+        Proposed monthly plans in Ghana cedis. Billing is not active.
+      </small>
       <button
         className="primary w-full"
         onClick={() => r.show("Usage and limits")}

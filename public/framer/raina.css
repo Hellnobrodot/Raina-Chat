@@ -1,0 +1,226 @@
+/* Use Raina's blue on the existing Framer mark and loader, preserving their variants. */
+nav .framer-7xceey,
+[data-framer-name="Page Loader"] .framer-7xceey,
+.framer-qtgofi {
+  background-color: #0466c8 !important;
+}
+.framer-w47bto {
+  background-color: #0466c82b !important;
+}
+.framer-7xceey svg {
+  --21h8s6: #fff !important;
+}
+.framer-1vjx5hm {
+  background: url(/icon.svg) center/cover !important;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.framer-1vjx5hm > * {
+  visibility: hidden;
+}
+.framer-1njcz3s p {
+  letter-spacing: 0.04em !important;
+  font-family: Switzer, sans-serif !important;
+  font-weight: 600 !important;
+}
+/* Remove the template's address, employer, payments and social destinations. */
+.framer-1vge3o9,
+.framer-m0j6k3,
+.framer-qjok9g,
+.framer-1mxfdqv,
+.framer-164yczn,
+.framer-145712b,
+.framer-mevav6,
+.framer-1cgjdws,
+.framer-1lovkiw,
+.framer-1tzveu9,
+.framer-dhdby7,
+.framer-1uatzdr,
+.framer-1qriuwt,
+.framer-amhrzw,
+.framer-1mnkwss,
+.framer-1hd9v0p,
+footer [data-framer-name="404"],
+footer [data-framer-name="LinkedIn"],
+footer [data-framer-name="Dribbble"],
+footer [data-framer-name="linkedin Link"],
+footer [data-framer-name="LinkedIn Link"],
+footer a[href$="/404"],
+footer a[href$="/404"] > *,
+.framer-1mghwhj > :not(.raina-article),
+.framer-vitexq > :not(.raina-article) {
+  display: none !important;
+}
+.framer-cr8hmb {
+  display: block !important;
+  max-width: 800px;
+  margin: auto;
+}
+footer a[aria-disabled="true"] {
+  cursor: default !important;
+}
+[data-screen] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden !important;
+  min-height: 190px;
+  border-radius: 24px;
+}
+[data-screen] > :not(.raina-article) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+[data-screen]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f5f7fa var(--desktop) center/contain no-repeat;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #172e5312;
+}
+[data-screen][role="button"] {
+  cursor: zoom-in;
+}
+[data-screen][role="button"]:focus-visible {
+  outline: 3px solid #0466c8;
+  outline-offset: 3px;
+}
+.framer-16wav6c[data-screen],
+.framer-1h88cr[data-screen],
+.framer-je27to[data-screen],
+.framer-7pnbkj[data-screen] {
+  aspect-ratio: 1360/900;
+  height: auto !important;
+  max-height: 90vh;
+}
+.framer-yr8yzr[data-screen],
+.framer-a7a1jc[data-screen],
+.framer-1phcjs2[data-screen] {
+  aspect-ratio: 1360/900;
+  height: auto !important;
+}
+[data-framer-name="Cover"][data-screen]::after,
+.framer-EqQ6P [data-screen]::after {
+  background-size: cover;
+  background-position: top;
+}
+.framer-EqQ6P [data-screen] {
+  min-height: 0;
+  border-radius: 14px;
+}
+.framer-1ybfs03[data-screen]::after {
+  background-image: var(--phone);
+  background-color: #f8f9fb;
+}
+.raina-article {
+  display: grid;
+  gap: 20px;
+  color: #171717;
+  font-family: Switzer, sans-serif;
+  width: 100%;
+}
+.raina-article h2 {
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.raina-article p {
+  font-size: 20px;
+  line-height: 1.5;
+  color: #474747;
+}
+.raina-article [data-screen] {
+  aspect-ratio: 1360/900;
+}
+.workspace-gallery {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(96vw, 1400px);
+  border: 0;
+  border-radius: 22px;
+  padding: 16px;
+  background: white;
+  color: #121212;
+  font:
+    500 17px Switzer,
+    sans-serif;
+}
+.workspace-gallery[open] {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 16px;
+}
+.workspace-gallery::backdrop {
+  background: #081123bb;
+}
+.workspace-gallery header {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.workspace-gallery img {
+  width: 100%;
+  max-height: 78dvh;
+  object-fit: contain;
+  align-self: center;
+}
+.workspace-gallery button,
+.workspace-gallery select {
+  font: inherit;
+  color: inherit;
+  background: #f0f3f7;
+  padding: 9px 15px;
+  border-radius: 24px;
+  border: 0;
+  cursor: pointer;
+}
+.workspace-gallery button {
+  background: #0466c8;
+  color: white;
+}
+@media (max-width: 809px) {
+  [data-screen]:not([data-framer-name="Cover"])::after {
+    background-image: var(--phone);
+    background-color: #f5f7fa;
+    background-size: contain;
+  }
+  .framer-EqQ6P [data-screen]::after {
+    background-size: cover !important;
+  }
+  [data-screen]:is(
+    .framer-16wav6c,
+    .framer-1phcjs2,
+    .framer-je27to,
+    .framer-1h88cr,
+    .framer-a7a1jc,
+    .framer-7pnbkj
+  ),
+  .raina-article [data-screen] {
+    aspect-ratio: 390/844;
+    max-height: 66svh;
+  }
+  .workspace-gallery[open] {
+    grid-template-columns: 1fr;
+    max-height: 92dvh;
+    overflow: auto;
+  }
+  .workspace-gallery img:last-child {
+    grid-row: 2;
+    max-height: 66dvh;
+  }
+}
+.framer-1bng47p {
+  background: white url(/workspace/mobile/new.webp) center top / 100% auto
+    no-repeat !important;
+  height: 100% !important;
+}
+.framer-1bng47p > * {
+  opacity: 0 !important;
+}
+.framer-1j5spf {
+  display: none !important;
+}

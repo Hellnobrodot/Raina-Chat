@@ -4,12 +4,9 @@ Raina is a single-user chat workspace built with the Next.js App Router, TypeScr
 
 ## Run locally
 
-Set up the test account before starting the web server. Use an ignored `.env.local` file locally and server environment variables on Vercel.
+Sign in as `opkdeveloper` with the owner's existing password. No environment variables are required. The server checks a salted scrypt verifier and creates a private session signing key during development startup or each release build. Rebuilding signs out existing sessions by default.
 
-- Set `RAINA_TEST_PASSWORD` for the single `opkdeveloper` account.
-- Set `RAINA_SESSION_SECRET` to a random value generated with `openssl rand -hex 32`. Rotate this value to invalidate all sessions.
-
-The login page reports missing configuration if either secret is absent. Sessions last eight hours or seven days with Remember me. The failed-attempt limit is per server process. Use this preview only with test data. Enterprise pricing, token pools, monitoring and team features are proposals.
+This is a single-owner testing setup. The verifier in this public repository permits offline password guessing, so use a unique password and keep private data out of this deployment. For a long-lived installation, replace the test login with a managed identity provider. Optional `RAINA_TEST_PASSWORD` and `RAINA_SESSION_SECRET` overrides are available for automated tests. Web sessions last eight hours or seven days with Remember me.
 
 Use Node.js 22 or 24 and npm. The build was verified with Node 24.
 
@@ -31,10 +28,10 @@ Deploy the web app to a Next.js host over HTTPS. The landing page at `/` links t
 ## How the app works
 
 - Start a chat using a suggestion or type your own prompt. Enter sends on desktop and Shift+Enter starts a new line. Use the arrow on phones. Search with Ctrl+K or Command+K. Swipe from the left edge on mobile to open the drawer.
-- Local chat simulates word-by-word responses using templates and simple rules. It handles the suggested prompts, arithmetic, text search and several assistant-specific tasks. It does not provide general model inference. Custom instructions are sent to a configured backend. English, French and Twi are response preferences, with localized welcome text and basic local greetings. The menus remain in English.
+- Local chat streams responses from built-in templates and rules. It handles the suggested prompts, arithmetic, text search and several assistant-specific tasks. It does not provide general model inference. Custom instructions are sent to a configured backend. English, French and Twi are response preferences, with localized welcome text and basic local greetings. The menus remain in English.
 - Web, Browser and Research use Wikipedia's public search endpoint with a query of up to 240 characters, and link to further searches. These modes depend on host network permissions. Browser does not control other sites. If the lookup fails, Raina supplies links without claiming to have read them.
 - Image mode generates deterministic blue wave covers, or applies a filter to a supplied image. Raina Motion records a six-second animated title card using Canvas and MediaRecorder. Neither service calls a generative media model. Voice uses the browser's speech recognition and speech synthesis. Browser support varies and dictation may use the browser vendor's servers.
-- Select OPK Developer from the model picker, or open More and tap OPK Developer. On a phone, choose a model and tap Done. OPK keeps the same conversation and draft, with inline code blocks and copy actions. It is a coding chat profile. It has no shell or repository access. The local responses are simulated, like the other text profiles.
+- Select OPK Developer from the model picker, or open More and tap OPK Developer. On a phone, choose a model and tap Done. OPK keeps the same conversation and draft, with inline code blocks and copy actions. It is a coding chat profile. It has no shell or repository access. Local responses use the same built-in rules as other text profiles.
 - Swipe horizontally through Home, Dot and More. Swipe from the left edge to open chat history, then drag it left to dismiss. Drag sheets down to close. Hold a tile in More to pin it or unpin it. Select Settings and Usage and limits to see local estimates.
 - The connector list manages local file import sources and timestamps. Choose an exported document from your device to bring it into the library. No provider OAuth or background sync occurs. The Share action copies plain text or invokes the operating system share sheet. Reports remain local. The profile and plan are local settings. Web sign-out clears the session cookie. The local profile and chat records remain in browser storage, so use a separate browser profile on shared devices. Paid upgrades require a billing backend.
 - Chat history, projects, tool settings, local profile and preferences are stored per browser origin in localStorage. Blobs are stored in IndexedDB with a 25 MB per-file limit. Clearing site storage removes these data. Export Data downloads a ZIP including the data JSON, any legacy OPK snapshots and attachments. Temporary messages and attachments stay in memory until you leave the chat. Tool preferences are global. Use one active editing tab to avoid conflicting writes.
@@ -95,4 +92,4 @@ FXI only submits live requests when status includes riskEnforced true. Return au
 
 The Next.js rewrites in `next.config.ts` serve standalone Framer documents. The site uses the published build matching the supplied ZIP (`script_main.B4DMWhyq.mjs`). The ZIP omitted the JS modules. The recovered runtime, fonts and poster assets are under `public/framer`. Keep the HTML and matching runtime modules in sync when updating text. Framer uses the same logo component for the page loader and navigation. The original loader timing and motion settings remain in the template.
 
-`public/framer/links.js` routes chat entry buttons to the protected workspace. The remaining marketing routes use Framer's own router and templates. Contact and newsletter submissions still require a configured form destination. Verify template sample content, pricing and form delivery before commercial use.
+`public/framer/links.js` routes chat entry buttons to the protected workspace. The remaining marketing routes use Framer's own router and templates. Raina-specific copy, article examples and screenshot placement live in `public/framer/content.js`. The screenshots in `public/workspace` use the actual interface with authored example conversations. Select a screenshot to browse the desktop and phone views. The contact form copies an inquiry locally. Twitter and Instagram are placeholders pending account links.

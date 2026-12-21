@@ -1,13 +1,32 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual, scrypt } from "node:crypto";
 
+import buildKey from "./session-key.js";
+const sessionKey = process.env.RAINA_SESSION_SECRET || buildKey;
+const salt = "195a86a11541676bfc3c9a3364061ee7f5a567c861508dc5";
+const verifier =
+  "9ff9c0f29ce7bbe05c0f4955aba47102c37323dc5012c89facc72a634682e3c5";
+
+async function validPassword(input: string) {
+  if (!input || input.length > 256) return false;
+  if (process.env.RAINA_TEST_PASSWORD)
+    return matches(input, process.env.RAINA_TEST_PASSWORD);
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    scrypt(
+      input,
+      salt,
+      32,
+      { N: 65536, r: 8, p: 1, maxmem: 96 * 1024 * 1024 },
+      (error, key) => (error ? reject(error) : resolve(key)),
+    );
+  });
+  return timingSafeEqual(derived, Buffer.from(verifier, "hex"));
+}
 const name = "raina-session";
 function sign(value: string) {
-  return createHmac("sha256", process.env.RAINA_SESSION_SECRET!)
-    .update(value)
-    .digest("hex");
+  return createHmac("sha256", sessionKey).update(value).digest("hex");
 }
 function matches(a: string, b: string) {
   const left = Buffer.from(a),
@@ -16,30 +35,23 @@ function matches(a: string, b: string) {
 }
 export async function authenticated() {
   const token = (await cookies()).get(name)?.value;
-  if (
-    !token ||
-    !process.env.RAINA_SESSION_SECRET ||
-    !process.env.RAINA_TEST_PASSWORD
-  )
-    return false;
+  if (!token) return false;
   const [expiry, signature] = token.split(".");
   return Number(expiry) > Date.now() && matches(signature || "", sign(expiry));
 }
 const failures: number[] = [];
 export async function login(data: FormData) {
-  const password = process.env.RAINA_TEST_PASSWORD;
-  if (!password || !process.env.RAINA_SESSION_SECRET)
-    return "Test access hasn’t been configured on this server.";
   const now = Date.now();
   while (failures.length && failures[0] < now - 60000) failures.shift();
   if (failures.length >= 10) return "Too many attempts. Try again in a minute.";
+  failures.push(now);
   if (
     data.get("username") !== "opkdeveloper" ||
-    !matches(String(data.get("password")), password)
+    !(await validPassword(String(data.get("password") || "")))
   ) {
-    failures.push(now);
     return "Incorrect username or password.";
   }
+  failures.length = 0;
   const remember = data.has("remember");
   const seconds = remember ? 604800 : 28800;
   const expiry = String(now + seconds * 1000);

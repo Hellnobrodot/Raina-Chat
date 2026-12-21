@@ -99,7 +99,7 @@
 .signin img {
   width: 26px;
   border-radius: 8px;
-  filter: grayscale(1) contrast(1.75);
+  filter: none;
 }
 .signin h1 {
   font-size: clamp(30px, 3vw, 40px);

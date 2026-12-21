@@ -7,7 +7,12 @@ window.rainaDestination = function (label) {
     case "Sign in":
     case "Try Raina free":
     case "Try Raina AI":
+    case "Talk to an engineer":
       return "/chat";
+    case "Meet the people":
+      return "#values";
+    case "Join the team":
+      return "/contact";
     case "Compare plans":
       return "/pricing";
   }

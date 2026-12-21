@@ -1,3 +1,4 @@
+import "./session.mjs";
 // Normalize dev-server flags passed by static preview hosts.
 import { spawn } from "node:child_process";
 const args = process.argv
