@@ -95,7 +95,7 @@ export default function Aether() {
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: j * 0.055, type: "spring" }}
-                  onClick={() => set(j)}
+                  onClick={() => (j === 0 ? r.returnHome(5) : set(j))}
                   className="relative isolate overflow-hidden rounded-[20px] aspect-[1.32] min-h-28 flex flex-col items-start justify-end text-white text-left p-3! shadow-sm"
                 >
                   <img

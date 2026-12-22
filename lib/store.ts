@@ -1,4 +1,8 @@
 "use client";
+import { afterEffects, poster, mesh, lut } from "./creative";
+import { vision } from "./desktop";
+import { sources } from "./rainaTools";
+import { generate, motion } from "./production";
 import {
   useState,
   useLayoutEffect,
@@ -289,7 +293,7 @@ export function useWorkspace() {
   }
   function go(path = "new", selected = 0, preserve = false) {
     resetNav(preserve);
-    setModel(path === "new" && selected === 5 ? 0 : selected);
+    setModel(selected);
     setRoute(path);
     if (path === "temp")
       setTemp({
@@ -305,15 +309,7 @@ export function useWorkspace() {
     go("chat/" + c.id, c.model);
   }
   function selectModel(index: number) {
-    if (index === 5) {
-      setModelSheet(false);
-      setPop(null);
-      setModal(null);
-      openDot();
-      setWorldIndex(0);
-      setWorldPage("Trading mode");
-      return;
-    }
+    setModelSheet(false);
     setHub(false);
     setPop(null);
     setModal(null);
@@ -618,7 +614,62 @@ export function useWorkspace() {
     try {
       const tools = privateChat || model === 5 ? [] : data.tools;
       const last = messages.at(-1)!;
-      if (
+      const command = last.text
+        .match(/^\/(poster|ae|obj|lut|vision)\b/i)?.[1]
+        .toLowerCase();
+      if (command) {
+        const pic = last.files?.find((f) => f.mime.startsWith("image/"));
+        const photo = pic ? await getFile(pic.id) : undefined;
+        if (command === "vision") {
+          if (!photo)
+            response =
+              "Attach a photo or use Studio → Desktop to capture a screen.";
+          else
+            try {
+              response = await vision(photo, last.text.slice(7), abort.signal);
+            } catch {
+              response =
+                "No local vision response. Check Studio → Desktop for a running helper and an Ollama vision model.";
+            }
+        } else {
+          const files =
+            command === "poster"
+              ? await poster(last.text, photo)
+              : [
+                  command === "ae"
+                    ? afterEffects(last.text)
+                    : command === "obj"
+                      ? mesh(last.text)
+                      : lut(last.text),
+                ];
+          for (const f of files) assets.push(await saveFile(f, !!temp));
+          response =
+            command === "poster"
+              ? "Your 960 × 1200 poster has four raster layers. For editable text, save Poster.psd and Live-Type.jsx together, then run Live-Type.jsx in Photoshop through File → Scripts → Browse. Save the result as a new PSD."
+              : command === "ae"
+                ? "In After Effects, use File → Scripts → Run Script File to build your editable six-second title composition."
+                : command === "obj"
+                  ? "Import Ring.obj into Blender as a Wavefront mesh."
+                  : "Load this .cube file in Premiere Pro through Lumetri Color.";
+        }
+      } else if (/^\/motion\b/i.test(last.text)) {
+        const pic = last.files?.find((f) => f.mime.startsWith("image/")),
+          sound = last.files?.find((f) => f.mime.startsWith("audio/"));
+        try {
+          setPartial("Rendering a five-second reveal…");
+          const movie = await motion(
+            last.text,
+            pic ? await getFile(pic.id) : undefined,
+            sound ? await getFile(sound.id) : undefined,
+            abort.signal,
+          );
+          assets = [await saveFile(movie, !!temp)];
+          response = "Your five-second reveal is ready.";
+        } catch {
+          response =
+            "Recording failed. Keep this tab active in Chrome and use a supported image or audio file.";
+        }
+      } else if (
         model === 2 ||
         tools.some((t) => ["Image", "Illustrate"].includes(t))
       ) {
@@ -636,16 +687,36 @@ export function useWorkspace() {
           throw Error(
             "Add a reference photo in General or attach one directly.",
           );
-        const file = await artwork(
-          last.text,
-          photo ? await getFile(photo.id) : ref,
-        );
-        if (abort.signal.aborted) return;
-        assets = [await saveFile(file, !!temp)];
-        response =
-          photo || ref
-            ? "Your photo is ready with the new treatment."
-            : "Here’s a blue abstract cover based on your prompt.";
+        const input = photo ? await getFile(photo.id) : ref;
+        if (photo && !input) throw Error("Missing image");
+        try {
+          const filter = last.text
+            .match(/^\/filter\s+(mono|warm|bright|vivid)\b/i)?.[1]
+            .toLowerCase();
+          const file =
+            filter && input
+              ? await artwork(
+                  last.text,
+                  input,
+                  (
+                    {
+                      mono: "grayscale(1)",
+                      warm: "sepia(.3)",
+                      bright: "brightness(1.18)",
+                      vivid: "saturate(1.35)",
+                    } as Record<string, string>
+                  )[filter],
+                )
+              : await generate(last.text, input, abort.signal);
+          assets = [await saveFile(file, !!temp)];
+          response =
+            filter && input
+              ? "Filter applied."
+              : "Your local model rendered this image.";
+        } catch {
+          response =
+            "Image model unavailable. Open desktop Raina with the local Stable Diffusion API on port 7860. For offline filters, attach a photo and use /filter mono, warm, bright or vivid.";
+        }
       } else
         response = await reply(
           {
@@ -667,6 +738,15 @@ export function useWorkspace() {
           },
           abort.signal,
         );
+      if (!abort.signal.aborted && !assets.length && model !== 5) {
+        for (const file of sources(response))
+          try {
+            assets.push(await saveFile(file, !!temp));
+          } catch {
+            toast("File storage full. Your code is still in the reply.");
+            break;
+          }
+      }
       if (abort.signal.aborted) return;
       changeChat(cid, {
         messages: [

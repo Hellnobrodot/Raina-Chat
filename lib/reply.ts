@@ -1,3 +1,4 @@
+import { ticker, quote, describe, reminder } from "./rainaTools";
 import { available, effortNames } from "./data";
 import { research } from "./research";
 import { Message, Settings, initialChats, Attachment, models } from "./data";
@@ -25,6 +26,27 @@ export async function reply(req: RequestData, signal: AbortSignal) {
     return "Web search is off in General settings.";
   if (!settings.space && tools.includes("Files"))
     return "Space search is off in General settings.";
+  if (model === 5 && reminder(text))
+    return "Tap the reminder below to confirm. It works while this chat stays open.";
+  const pair = ticker(messages);
+  if (
+    model === 5 &&
+    pair &&
+    /\b(buy|sell|price|signal|check|watch|alert|remind|monitor|analysis|analyze|analyse|now|long|short)\b/i.test(
+      text,
+    )
+  ) {
+    if (!settings.network || !settings.web)
+      return "Enable Network and Web for a current signal.";
+    try {
+      return (
+        describe(pair, await quote(pair, signal)) +
+        "\n\nWant a crossover alert? Tap Alert me below. Keep this chat open."
+      );
+    } catch {
+      return "I couldn't verify recent Coinbase candles. No signal. You can retry or enable a watch below.";
+    }
+  }
   const documents = await Promise.all(
     files.map(async (f) => ({ name: f.name, text: await readText(f) })),
   );
@@ -58,6 +80,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
           tools,
           language: settings.language,
           instructions: [
+            "Answer naturally and directly. Use specific observations and concise next steps. For designs establish a coherent type scale, spacing, brand palette and focal point. For website work implement accessible navigation, working controls, responsive layouts, empty states and input validation. For Android use real Kotlin or Expo React Native TypeScript components and list dependencies accurately. Never claim to have seen an image without visual input or to have launched desktop software. For requested code files, use one complete fenced block per file, with language and filename after the opening fence, e.g. javascript script.js. Prefer self-contained HTML with inline CSS and JS for browser previews. Never claim a file was deployed.",
             settings.instructions,
             req.instructions,
             model === 5
@@ -167,7 +190,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
     return "Putting something off can bring immediate relief when the task feels uncertain or uncomfortable. That relief makes it easier to delay again. Try shrinking the first step until it feels almost too easy, like writing one rough sentence instead of finishing a whole page.";
   if (model === 5) {
     if (/monitor|watch/i.test(text))
-      return "Open Market watch in AETHER → FXI and choose a time window. It follows connected quotes while the screen is open. What price movement would you like to understand?";
+      return "Which USD market should I watch? Choose BTC, ETH, SOL, XRP, ADA or DOGE.";
     if (/scalp/i.test(text))
       return "Scalping involves many short trades. Spreads and fees can outweigh small gains. What market and time frame would you like to practice with? No trades have started.";
     return "Let’s break it down. A trade plan starts with the market, an entry condition and a maximum loss. Would you like a walkthrough of stops and targets? I can’t see live prices right now.";
