@@ -1,3 +1,4 @@
+import { Artifact } from "./RainaTools";
 import { PromptBubble } from "./PromptActions";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
@@ -121,7 +122,7 @@ export default function ChatMessage({
               code: ({ children, className }) =>
                 className || String(children).endsWith("\n") ? (
                   <CodeBlock
-                    text={String(children).trimEnd()}
+                    text={String(children).replace(/\n$/, "")}
                     lang={className?.replace("language-", "") || "text"}
                   />
                 ) : (
@@ -143,9 +144,13 @@ export default function ChatMessage({
             {m.text}
           </Markdown>
         </div>
-        {m.files?.map((f) => (
-          <FileView key={f.id} f={f} />
-        ))}
+        {m.files?.map((f) =>
+          f.mime.startsWith("image/") ? (
+            <FileView key={f.id} f={f} />
+          ) : (
+            <Artifact key={f.id} file={f} siblings={m.files!} />
+          ),
+        )}
         {!stream && (
           <div className="actions">
             <Icon
