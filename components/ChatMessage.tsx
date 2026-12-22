@@ -1,3 +1,5 @@
+import { WebsiteCard } from "./WebsiteCard";
+import { legacy, sampleIntro } from "@/lib/webFiles";
 import { Artifact } from "./RainaTools";
 import { PromptBubble } from "./PromptActions";
 import Markdown from "react-markdown";
@@ -105,6 +107,25 @@ export default function ChatMessage({
         {m.text && <PromptBubble message={m} />}
       </div>
     );
+  const web =
+    !stream &&
+    (/^[ \t]{0,3}\x60{3}(?:[\w.-]+\.)?html5?(?:[ \t]+(?:filename=)?[\w.-]+)?[ \t]*\r?\n[\s\S]*?^[ \t]{0,3}\x60{3}[ \t]*\r?$/im.test(
+      m.text,
+    ) ||
+      (/^\s*(?:<!doctype\s+html\b|<html\b)/i.test(m.text) &&
+        /<\/html>\s*$/i.test(m.text)));
+  const visible = web
+    ? legacy(m.text)
+      ? ""
+      : m.text.startsWith(sampleIntro)
+        ? sampleIntro
+        : m.text
+            .replace(
+              /^[ \t]{0,3}\x60{3}(?:[\w.-]+\.)?html5?[^\n]*\n[\s\S]*?^[ \t]{0,3}\x60{3}[ \t]*\r?$/gim,
+              "",
+            )
+            .replace(/^\s*(?:<!doctype\s+html\b|<html\b)[\s\S]*$/i, "")
+    : m.text;
   return (
     <article className="answer">
       <div className="min-w-0 flex-1">
@@ -141,16 +162,19 @@ export default function ChatMessage({
               ),
             }}
           >
-            {m.text}
+            {visible}
           </Markdown>
         </div>
-        {m.files?.map((f) =>
-          f.mime.startsWith("image/") ? (
-            <FileView key={f.id} f={f} />
-          ) : (
-            <Artifact key={f.id} file={f} siblings={m.files!} />
-          ),
-        )}
+        {web && <WebsiteCard answer={m.text} />}
+        {m.files
+          ?.filter((f) => !web || f.mime !== "text/html")
+          .map((f) =>
+            f.mime.startsWith("image/") ? (
+              <FileView key={f.id} f={f} />
+            ) : (
+              <Artifact key={f.id} file={f} siblings={m.files!} />
+            ),
+          )}
         {!stream && (
           <div className="actions">
             <Icon

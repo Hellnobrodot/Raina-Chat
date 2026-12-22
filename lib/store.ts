@@ -1,4 +1,5 @@
 "use client";
+import { bundle } from "./webFiles";
 import { afterEffects, poster, mesh, lut } from "./creative";
 import { vision } from "./desktop";
 import { sources } from "./rainaTools";
@@ -741,7 +742,13 @@ export function useWorkspace() {
       if (!abort.signal.aborted && !assets.length && model !== 5) {
         for (const file of sources(response))
           try {
-            assets.push(await saveFile(file, !!temp));
+            const output =
+              file.type === "text/html" &&
+              file.name ===
+                sources(response).find((f) => f.type === "text/html")?.name
+                ? await bundle(response).catch(() => file)
+                : file;
+            assets.push(await saveFile(output, !!temp));
           } catch {
             toast("File storage full. Your code is still in the reply.");
             break;
