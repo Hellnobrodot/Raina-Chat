@@ -617,7 +617,7 @@ export function useWorkspace() {
       const last = messages.at(-1)!;
       const command = last.text
         .match(/^\/(poster|ae|obj|lut|vision)\b/i)?.[1]
-        .toLowerCase();
+        .toLowerCase() ?? (/^(?:please\s+)?(?:create|make|design|generate|draw)\b.{0,65}\b(?:poster|flyer|flier|social media graphic)\b/i.test(last.text) && !/\b(?:website|html|tutorial|how to)\b/i.test(last.text) ? "poster" : undefined);
       if (command) {
         const pic = last.files?.find((f) => f.mime.startsWith("image/"));
         const photo = pic ? await getFile(pic.id) : undefined;
@@ -635,7 +635,7 @@ export function useWorkspace() {
         } else {
           const files =
             command === "poster"
-              ? await poster(last.text, photo)
+              ? await poster(last.text.startsWith("/") ? last.text : last.text.replace(/^.*?\b(?:poster|flyer|flier|social media graphic)\b\s*(?:for\s+|about\s+|called\s+)?/i, ""), photo)
               : [
                   command === "ae"
                     ? afterEffects(last.text)

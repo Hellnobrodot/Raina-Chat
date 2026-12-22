@@ -1,4 +1,22 @@
-import { useState, useEffect } from "react";
+export function LiveWebsite({ html }: { html: string }) {
+  const [frame, update] = useState(html);
+  const current = useRef(html);
+  useEffect(() => { current.current = html; }, [html]);
+  useEffect(() => {
+    const tick = setInterval(() => update(current.current), 800);
+    return () => clearInterval(tick);
+  }, []);
+  return <section className="my-3 overflow-hidden rounded-2xl border border-current/15">
+    <div className="p-3 text-sm">Live preview · Generating HTML…</div>
+    <iframe title="Live website preview" sandbox="" referrerPolicy="no-referrer"
+      className="block w-full bg-white" style={{height:"min(55vh,540px)"}}
+      srcDoc={'<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">' + htmlSafe(frame)} />
+  </section>;
+}
+function htmlSafe(frame: string) {
+  return frame.replace(/<meta\b[^>]*>/gi, "").replace(/^\s*<!doctype html>/i, "");
+}
+import { useState, useEffect, useRef } from "react";
 import { bundle, legacy } from "@/lib/webFiles";
 import { download } from "@/lib/data";
 import { Download, CodeXml, Monitor, Smartphone } from "lucide-react";

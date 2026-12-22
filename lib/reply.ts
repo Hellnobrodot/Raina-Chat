@@ -1,4 +1,3 @@
-import { sampleSite } from "./webFiles";
 import { ticker, quote, describe, reminder } from "./rainaTools";
 import { available, effortNames } from "./data";
 import { research } from "./research";
@@ -248,7 +247,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       "\n```"
     );
   if (/portfolio|web\s*site|html|landing page/.test(prompt))
-    return sampleSite();
+    return "I couldn’t generate your website. Check the model connection and Network setting, then retry in OPK Developer.";
   if (/double an array/.test(prompt))
     return "Here’s a JavaScript example that doubles each value.\n\n```javascript\nconst numbers = [2, 4, 8];\nconsole.log(numbers.map(n => n * 2));\n```";
   if (/birthday/.test(prompt)) return initialChats[0].messages[1].text;

@@ -1,4 +1,4 @@
-import { WebsiteCard } from "./WebsiteCard";
+import { WebsiteCard, LiveWebsite } from "./WebsiteCard";
 import { legacy, sampleIntro } from "@/lib/webFiles";
 import { Artifact } from "./RainaTools";
 import { PromptBubble } from "./PromptActions";
@@ -107,6 +107,9 @@ export default function ChatMessage({
         {m.text && <PromptBubble message={m} />}
       </div>
     );
+  const start = /^(?:[ \t]{0,3}\x60{3}(?:[\w.-]+\.)?html5?[^\n]*\n|[ \t]*(?=<!doctype\s+html\b|<html\b))/im.exec(m.text);
+  const html = start && m.text.slice(start.index + start[0].length).split(/^\s*\x60{3}/m)[0].trim();
+  if (stream && html) return <article className="answer"><div className="min-w-0 flex-1"><LiveWebsite html={html} /></div></article>;
   const web =
     !stream &&
     (/^[ \t]{0,3}\x60{3}(?:[\w.-]+\.)?html5?(?:[ \t]+(?:filename=)?[\w.-]+)?[ \t]*\r?\n[\s\S]*?^[ \t]{0,3}\x60{3}[ \t]*\r?$/im.test(
@@ -114,7 +117,8 @@ export default function ChatMessage({
     ) ||
       (/^\s*(?:<!doctype\s+html\b|<html\b)/i.test(m.text) &&
         /<\/html>\s*$/i.test(m.text)));
-  const visible = web
+  const recovered = !stream && !web && html && /<[a-z]/i.test(html);
+  const visible = recovered ? m.text.slice(0, start!.index) : web
     ? legacy(m.text)
       ? ""
       : m.text.startsWith(sampleIntro)
@@ -166,6 +170,7 @@ export default function ChatMessage({
           </Markdown>
         </div>
         {web && <WebsiteCard answer={m.text} />}
+        {recovered && <><p>Partial HTML preview · Check the source before using it.</p><WebsiteCard answer={"\x60\x60\x60html\n" + html + "\n\x60\x60\x60"} /></>}
         {m.files
           ?.filter((f) => !web || f.mime !== "text/html")
           .map((f) =>

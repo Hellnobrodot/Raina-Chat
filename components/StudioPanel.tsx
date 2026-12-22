@@ -292,7 +292,9 @@ export default function StudioPanel() {
     }
   }
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 text-sm">
+    <div className="mx-auto flex w-full max-w-[760px] flex-wrap items-center gap-3 px-4 text-sm">
+      <button className="rounded-full bg-[var(--soft)] px-3 py-1.5" onClick={() => r.setDraft(r.draft.startsWith("Build a website in one") ? r.draft : "Build a website in one complete HTML code block with inline CSS and JavaScript for " + r.draft)}>HTML preview</button>
+      <button className="rounded-full bg-[var(--soft)] px-3 py-1.5" onClick={() => r.setDraft(r.draft.startsWith("/poster") ? r.draft : "/poster " + r.draft)}>Design poster</button>
       <button
         className="flex items-center gap-2 py-1.5"
         onClick={() => {
