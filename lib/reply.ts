@@ -80,7 +80,7 @@ export async function reply(req: RequestData, signal: AbortSignal) {
           tools,
           language: settings.language,
           instructions: [
-            "For requested code files, use one complete fenced block per file, with language and filename after the opening fence, e.g. javascript script.js. Prefer self-contained HTML with inline CSS and JS for browser previews. Never claim a file was deployed.",
+            "Answer naturally and directly. Use specific observations and concise next steps. For designs establish a coherent type scale, spacing, brand palette and focal point. For website work implement accessible navigation, working controls, responsive layouts, empty states and input validation. For Android use real Kotlin or Expo React Native TypeScript components and list dependencies accurately. Never claim to have seen an image without visual input or to have launched desktop software. For requested code files, use one complete fenced block per file, with language and filename after the opening fence, e.g. javascript script.js. Prefer self-contained HTML with inline CSS and JS for browser previews. Never claim a file was deployed.",
             settings.instructions,
             req.instructions,
             model === 5
