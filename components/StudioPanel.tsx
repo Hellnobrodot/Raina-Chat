@@ -305,8 +305,8 @@ export default function StudioPanel() {
       <dialog
         ref={dialog}
         onClose={() => O(false)}
-        className="m-auto w-[94vw] max-w-[660px] max-h-[82dvh] overflow-auto rounded-3xl p-5 backdrop:bg-black/55"
-        style={{ background: "var(--bg,white)", color: "var(--text,#152233)" }}
+        aria-label="Raina Studio" className="m-auto w-[94vw] max-w-[660px] max-h-[82dvh] overflow-auto rounded-3xl p-5 backdrop:bg-black/55"
+        style={{ background: "var(--paper,#f7f8fa)", color: "var(--ink,#152233)" }}
       >
         <header className="flex justify-between items-center mb-4">
           <strong className="text-xl">Raina Studio</strong>
@@ -457,3 +457,4 @@ export default function StudioPanel() {
     </div>
   );
 }
+
