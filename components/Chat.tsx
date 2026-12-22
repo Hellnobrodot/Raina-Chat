@@ -1,3 +1,4 @@
+import { Desk } from "./RainaTools";
 import { useEffect } from "react";
 import { request } from "@/lib/worlds/api";
 function AccountBalance() {
@@ -79,45 +80,53 @@ function Welcome() {
             } as Record<string, string>
           )[r.settings.language]);
   const items =
-    r.model === 1
-      ? [
-          {
-            title: "Build a website",
-            desc: "Start with a portfolio",
-            text: "Build a portfolio website",
-          },
-          {
-            title: "Write a function",
-            desc: "Work with JavaScript",
-            text: "Write a JavaScript function to double the numbers in an array",
-          },
-          {
-            title: "Explain code",
-            desc: "Understand a snippet",
-            text: "Explain this code line by line: ",
-          },
-        ]
-      : r.model === 2
-        ? ["Blue hour", "Ocean waves", "Night sky"].map((title) => ({
-            title,
-            text: title,
-            desc: "Create a title card",
-          }))
-        : r.model === 3
-          ? ["Architecture", "World history", "Climate"].map((title) => ({
-              title,
-              text: title,
-              desc: "Look up sources",
-            }))
-          : [
-              { ...suggestions[0] },
-              { ...suggestions[2] },
-              {
-                ...suggestions[3],
-                desc: "Map out a new idea",
-              },
-              { ...suggestions[1] },
-            ];
+    r.model === 5
+      ? ["Check BTC now", "Watch ETH for a BUY", "Explain scalping"].map(
+          (title) => ({ title, text: title, desc: "FXI chat" }),
+        )
+      : r.model === 1
+        ? [
+            {
+              title: "Build a website",
+              desc: "Start with a portfolio",
+              text: "Build a portfolio website",
+            },
+            {
+              title: "Write a function",
+              desc: "Work with JavaScript",
+              text: "Write a JavaScript function to double the numbers in an array",
+            },
+            {
+              title: "Explain code",
+              desc: "Understand a snippet",
+              text: "Explain this code line by line: ",
+            },
+          ]
+        : r.model === 2
+          ? ['/motion "Raina" #071B4D', "Ocean waves", "Night sky"].map(
+              (title) => ({
+                title,
+                text: title,
+                desc: title.startsWith("/")
+                  ? "Render a logo reveal"
+                  : "Generate on desktop",
+              }),
+            )
+          : r.model === 3
+            ? ["Architecture", "World history", "Climate"].map((title) => ({
+                title,
+                text: title,
+                desc: "Look up sources",
+              }))
+            : [
+                { ...suggestions[0] },
+                { ...suggestions[2] },
+                {
+                  ...suggestions[3],
+                  desc: "Map out a new idea",
+                },
+                { ...suggestions[1] },
+              ];
   return (
     <motion.section
       key={r.model}
@@ -254,7 +263,11 @@ export default function Chat() {
           />
         </div>
       )}
-      <AccountBalance />
+      {r.model === 5 ? (
+        <Desk key={r.route} messages={msgs} />
+      ) : (
+        <AccountBalance />
+      )}
       <Composer />
       {r.canvas && (
         <section className="canvas">
