@@ -1,4 +1,6 @@
 "use client";
+import { afterEffects, poster, mesh, lut } from "./creative";
+import { vision } from "./desktop";
 import { sources } from "./rainaTools";
 import { generate, motion } from "./production";
 import {
@@ -612,7 +614,45 @@ export function useWorkspace() {
     try {
       const tools = privateChat || model === 5 ? [] : data.tools;
       const last = messages.at(-1)!;
-      if (/^\/motion\b/i.test(last.text)) {
+      const command = last.text
+        .match(/^\/(poster|ae|obj|lut|vision)\b/i)?.[1]
+        .toLowerCase();
+      if (command) {
+        const pic = last.files?.find((f) => f.mime.startsWith("image/"));
+        const photo = pic ? await getFile(pic.id) : undefined;
+        if (command === "vision") {
+          if (!photo)
+            response =
+              "Attach a photo or use Studio → Desktop to capture a screen.";
+          else
+            try {
+              response = await vision(photo, last.text.slice(7), abort.signal);
+            } catch {
+              response =
+                "No local vision response. Check Studio → Desktop for a running helper and an Ollama vision model.";
+            }
+        } else {
+          const files =
+            command === "poster"
+              ? await poster(last.text, photo)
+              : [
+                  command === "ae"
+                    ? afterEffects(last.text)
+                    : command === "obj"
+                      ? mesh(last.text)
+                      : lut(last.text),
+                ];
+          for (const f of files) assets.push(await saveFile(f, !!temp));
+          response =
+            command === "poster"
+              ? "Your 960 × 1200 poster has four raster layers. For editable text, save Poster.psd and Live-Type.jsx together, then run Live-Type.jsx in Photoshop through File → Scripts → Browse. Save the result as a new PSD."
+              : command === "ae"
+                ? "In After Effects, use File → Scripts → Run Script File to build your editable six-second title composition."
+                : command === "obj"
+                  ? "Import Ring.obj into Blender as a Wavefront mesh."
+                  : "Load this .cube file in Premiere Pro through Lumetri Color.";
+        }
+      } else if (/^\/motion\b/i.test(last.text)) {
         const pic = last.files?.find((f) => f.mime.startsWith("image/")),
           sound = last.files?.find((f) => f.mime.startsWith("audio/"));
         try {
