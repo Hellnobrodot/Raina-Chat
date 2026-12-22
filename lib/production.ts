@@ -1,3 +1,4 @@
+import { desktop } from "./desktop";
 export async function generate(
   prompt: string,
   photo: Blob | undefined,
@@ -13,26 +14,34 @@ export async function generate(
         r.readAsDataURL(photo);
       })
     : undefined;
-  const response = await fetch(
-    "http://127.0.0.1:7860/sdapi/v1/" + (photo ? "img2img" : "txt2img"),
-    {
-      method: "POST",
-      credentials: "omit",
-      signal,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        prompt,
-        steps: 24,
-        width: 768,
-        height: 768,
-        ...(image
-          ? { init_images: [image], denoising_strength: 0.36, resize_mode: 2 }
-          : {}),
-      }),
-    },
-  );
-  if (!response.ok) throw Error("Local image model unavailable");
-  const data = (await response.json()).images?.[0];
+  let data: string | undefined;
+  try {
+    data = (
+      await desktop<{ image: string }>("image", { prompt, image }, signal)
+    ).image;
+  } catch {
+    signal.throwIfAborted();
+    const response = await fetch(
+      "http://127.0.0.1:7860/sdapi/v1/" + (photo ? "img2img" : "txt2img"),
+      {
+        method: "POST",
+        credentials: "omit",
+        signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          steps: 24,
+          width: 768,
+          height: 768,
+          ...(image
+            ? { init_images: [image], denoising_strength: 0.36, resize_mode: 2 }
+            : {}),
+        }),
+      },
+    );
+    if (!response.ok) throw Error("Local image model unavailable");
+    data = (await response.json()).images?.[0];
+  }
   if (!data) throw Error("No output");
   const blob = await (
     await fetch("data:image/png;base64," + data, { signal })
@@ -74,9 +83,21 @@ export async function motion(
     stream.addTrack(out.stream.getAudioTracks()[0]);
     const cue = prompt.match(/\/sfx\s+([1-9]|1\d|2[0-4])\b/i);
     if (!audio && cue) {
-      const track = await fetch("/raina-sounds/" + cue[1] + ".wav", { signal });
-      if (!track.ok) throw Error("Missing sound");
-      audio = await track.blob();
+      const index = Number(cue[1]) - 1;
+      if (index < 16) {
+        const bank = await (await fetch("/kenney.json", { signal })).json();
+        audio = await (
+          await fetch("data:audio/wav;base64," + bank.sounds[index].wav, {
+            signal,
+          })
+        ).blob();
+      } else {
+        const track = await fetch("/raina-sounds/" + cue[1] + ".wav", {
+          signal,
+        });
+        if (!track.ok) throw Error("Missing sound");
+        audio = await track.blob();
+      }
     }
     const clip = audio
       ? await music.decodeAudioData(await audio.arrayBuffer())
