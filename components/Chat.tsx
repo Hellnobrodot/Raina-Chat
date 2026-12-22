@@ -1,3 +1,4 @@
+import StudioPanel from "./StudioPanel";
 import { Desk } from "./RainaTools";
 import { useEffect } from "react";
 import { request } from "@/lib/worlds/api";
@@ -268,6 +269,7 @@ export default function Chat() {
       ) : (
         <AccountBalance />
       )}
+      <StudioPanel />
       <Composer />
       {r.canvas && (
         <section className="canvas">
