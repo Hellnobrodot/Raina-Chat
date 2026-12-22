@@ -1,3 +1,4 @@
+import { sampleSite } from "./webFiles";
 import { ticker, quote, describe, reminder } from "./rainaTools";
 import { available, effortNames } from "./data";
 import { research } from "./research";
@@ -246,27 +247,10 @@ export async function reply(req: RequestData, signal: AbortSignal) {
       text +
       "\n```"
     );
-  if (
-    /portfolio/.test(prompt) &&
-    /build|create|make|code|design/.test(prompt)
-  ) {
-    return [
-      "Save this as **index.html** and open it in a browser. Replace the sample projects and email with your own.",
-      "",
-      "```html",
-      '<!doctype html><html lang="en"><head><meta charset="utf-8">',
-      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Alex Morgan · Portfolio</title>',
-      "<style>*{box-sizing:border-box}body{margin:auto;max-width:72rem;padding:6vw;background:#f6f4ed;color:#16332d;font:1.15rem/1.6 system-ui}h1{font-size:clamp(3rem,9vw,7rem);line-height:1;letter-spacing:-.06em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}article{padding:2rem;background:#c6e8df;border-radius:1rem}article+article{background:#f5ce99}a{color:inherit}footer{margin-top:3rem}</style></head>",
-      "<body><header>Alex Morgan · Web designer</header><main><h1>Simple sites for small teams.</h1><p>I design and build accessible websites that work on every screen.</p>",
-      "<h2>Selected projects</h2><section><article><h3>Field Notes</h3><p>A searchable journal for a community garden.</p></article><article><h3>Studio North</h3><p>A photography portfolio with a mobile-first gallery.</p></article></section></main>",
-      '<footer><a href="mailto:hello@example.com">Get in touch</a></footer></body></html>',
-      "```",
-    ].join("\n");
-  }
-  if (/portfolio|website|html|double an array/.test(prompt))
-    return /javascript|function|array/.test(prompt) || tools.includes("Code")
-      ? "Here’s a JavaScript example that doubles each value.\n\n```javascript\nconst numbers = [2, 4, 8];\nconsole.log(numbers.map(n => n * 2));\n```"
-      : 'Here’s a responsive starting point.\n\n```html\n<main>\n  <p>DESIGN & DEVELOPMENT</p>\n  <h1>Selected work</h1>\n  <p>I build fast, accessible websites for small businesses.</p>\n  <a href="mailto:hello@example.com">Get in touch</a>\n</main>\n```\n\nAdd your strongest project first and describe the result for the client.';
+  if (/portfolio|web\s*site|html|landing page/.test(prompt))
+    return sampleSite();
+  if (/double an array/.test(prompt))
+    return "Here’s a JavaScript example that doubles each value.\n\n```javascript\nconst numbers = [2, 4, 8];\nconsole.log(numbers.map(n => n * 2));\n```";
   if (/birthday/.test(prompt)) return initialChats[0].messages[1].text;
   if (/whatsapp|customer/.test(prompt)) return initialChats[1].messages[1].text;
   if (/email|e-mail/.test(prompt) || assistant === "Writing Partner")
