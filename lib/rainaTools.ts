@@ -55,12 +55,19 @@ const types: Record<string, string> = {
   perl: "pl",
 };
 export function sources(answer: string) {
+  if (
+    /^\s*(?:<!doctype\s+html\b|<html\b)/i.test(answer) &&
+    /<\/html>\s*$/i.test(answer)
+  )
+    answer = "\x60\x60\x60html\n" + answer + "\n\x60\x60\x60";
   const seen = new Set<string>(),
     files: File[] = [];
   for (const m of answer.matchAll(
-    /^\x60{3}([\w.]+)(?:[ \t]+(?:filename=)?([\w.-]+))?[ \t]*\r?\n([\s\S]*?)^\x60{3}[ \t]*\r?$/gm,
+    /^[ \t]{0,3}\x60{3}([\w.]+)(?:[ \t]+(?:filename=)?([\w.-]+))?[ \t]*\r?\n([\s\S]*?)^[ \t]{0,3}\x60{3}[ \t]*\r?$/gm,
   )) {
-    const tag = m[1].toLowerCase(),
+    const tag = m[1].toLowerCase().endsWith(".html")
+        ? "html"
+        : m[1].toLowerCase(),
       ext = Object.hasOwn(types, tag) ? types[tag] : undefined;
     if (!ext || !m[3].trim() || files.length >= 20) continue;
     const base =
