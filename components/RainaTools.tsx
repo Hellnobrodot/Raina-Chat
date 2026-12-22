@@ -13,7 +13,12 @@ export function Artifact({
   const [open, set] = useState(false),
     [src, show] = useState("");
   const video = file.mime.startsWith("video/"),
-    html = file.mime === "text/html";
+    html = file.mime === "text/html",
+    readable =
+      file.mime.startsWith("text/") ||
+      /\.(json|md|py|kt|js|jsx|tsx?|css|sql|java|cpp|dart|rs|go|swift|xml|yaml|obj|cube)$/i.test(
+        file.name,
+      );
   useEffect(() => {
     if (!open) return;
     let dead = false,
@@ -24,6 +29,12 @@ export function Artifact({
       if (video) {
         url = URL.createObjectURL(blob);
         show(url);
+        return;
+      }
+      if (!html) {
+        const text = await blob.slice(0, 200000).text();
+        if (!dead)
+          show(text + (blob.size > 200000 ? "\nPreview truncated" : ""));
         return;
       }
       const doc = await blob.text();
@@ -62,7 +73,7 @@ export function Artifact({
       dead = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [open, file.id, siblings, video]);
+  }, [open, file.id, siblings, video, html]);
   return (
     <section className="my-3 rounded-2xl border border-current/15 p-3">
       <div className="flex gap-3 flex-wrap items-center">
@@ -76,7 +87,7 @@ export function Artifact({
         >
           Download
         </button>
-        {(html || video) && (
+        {(html || video || readable) && (
           <button
             className="pill"
             onClick={() => {
@@ -90,7 +101,11 @@ export function Artifact({
       </div>
       {open &&
         src &&
-        (video ? (
+        (!video && !html ? (
+          <pre className="max-h-96 overflow-auto text-xs whitespace-pre-wrap">
+            {src}
+          </pre>
+        ) : video ? (
           <video controls src={src} className="max-h-96 w-full" />
         ) : (
           <iframe
