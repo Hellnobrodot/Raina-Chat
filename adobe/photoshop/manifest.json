@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 5,
+  "id": "studio.raina.local.type",
+  "name": "Raina Studio",
+  "version": "1.0.0",
+  "main": "index.html",
+  "host": [
+    {
+      "app": "PS",
+      "minVersion": "24.2.0",
+      "data": {
+        "apiVersion": 2
+      }
+    }
+  ],
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "rainaType",
+      "label": {
+        "default": "Raina Studio"
+      },
+      "minimumSize": {
+        "width": 230,
+        "height": 260
+      },
+      "preferredDockedSize": {
+        "width": 290,
+        "height": 360
+      }
+    }
+  ]
+}
